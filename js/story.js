@@ -353,10 +353,22 @@ function play(epId, opts) {
   advance();
   setTimeout(() => touchTip(false), 2200);
 }
+// 휴대폰 세로 화면: 무대(그림)만 줄이고, 대사창·선택지·버튼·대사록은 무대 밖으로 꺼내 원래 글씨 크기로 (통째로 줄이면 글씨가 6px 정도로 작아짐)
+const PORT_UI = [".sp-choice", ".sp-box", ".sp-ctrl", ".sp-log"];
 function fit() {
   if (!P) return;
-  const k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-  P.root.querySelector(".sp-zone").style.transform = `translate(-50%, -50%) scale(${k})`;
+  const W = window.innerWidth, H = window.innerHeight, port = H > W * 1.15;
+  const zone = P.root.querySelector(".sp-zone");
+  if (port !== P.root.classList.contains("sp-portrait")) {
+    P.root.classList.toggle("sp-portrait", port);
+    for (const sel of PORT_UI) {
+      const el = P.root.querySelector(sel); if (!el) continue;
+      if (port) P.root.appendChild(el); else zone.appendChild(el);
+    }
+  }
+  // 세로: 가운데 900px 만 보이게 잘라 그림을 조금 더 크게, 화면 위쪽에 둠
+  const k = port ? Math.min(W / 900, (H * 0.6) / 720) : Math.min(W / 1280, H / 720);
+  zone.style.transform = port ? `translate(-50%, -64%) scale(${k})` : `translate(-50%, -50%) scale(${k})`;
 }
 function onKey(e) {
   if (!P) return;
@@ -1159,7 +1171,7 @@ function touchTip(force) {
   try { if (!force && localStorage.getItem(TIP_KEY)) return; localStorage.setItem(TIP_KEY, "1"); } catch (e) { /* 무시 */ }
   const el = document.createElement("div"); el.className = "sp-tip";
   el.innerHTML = `<b>✋ 이야기 속 사도도 만질 수 있어요</b><span>😆 볼 근처를 누르고 끌기 = 볼 당기기</span><span>💗 길게 누르기 = 쓰다듬기 · 🤭 문지르기 = 간지럼</span><span>🔨 머리를 빠르게 두 번 톡 = 꿀밤</span>`;
-  P.root.querySelector(".sp-zone").appendChild(el);
+  (P.root.classList.contains("sp-portrait") ? P.root : P.root.querySelector(".sp-zone")).appendChild(el);
   setTimeout(() => el.classList.add("bye"), 6500); setTimeout(() => el.remove(), 7200);
 }
 const T_HOLD = { pat: ["Pat_Idle", "Pat_End"], tickle: ["Tickle_Idle_1", "Tickle_End", "Tickle_Idle_2"] };

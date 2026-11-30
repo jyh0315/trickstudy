@@ -82,12 +82,9 @@ async function auth() {
     a = { uid: j.localId, idToken: j.idToken, refreshToken: j.refreshToken, exp: Date.now() + j.expiresIn * 1000 };
   }
   localStorage.setItem(AUTH_KEY, JSON.stringify(a));
-  // 로그인 전에 쓰던 ID 의 기록은 한 번 지움 (랭킹에 같은 사람이 두 번 나오지 않게)
+  // 로그인 전에 쓰던 ID 의 기록은 보안 규칙상 본인이 지울 수 없어서(401) 따로 지우지 않음 — 남은 옛 기록은 관리자 화면에서 정리
   const old = rk();
-  if (!old.migrated && old.uid && old.uid !== a.uid) {
-    old.migrated = true; TS.save();
-    fetch(`${FIREBASE.dbURL}/ranking/${encodeURIComponent(old.uid)}.json?auth=${encodeURIComponent(a.idToken)}`, { method: "DELETE" }).catch(() => {});
-  }
+  if (!old.migrated && old.uid && old.uid !== a.uid) { old.migrated = true; TS.save(); }
   return { uid: a.uid, token: a.idToken };
 }
 async function api(path, opts = {}) {
@@ -271,7 +268,8 @@ function render() {
       </div>
       <div class="seg rank-seg">${TABS.filter((x) => !x.show || x.show()).map((x) => `<button data-rt="${x.id}" class="${x.id === tab ? "on" : ""}">${x.label}</button>`).join("")}</div>
     </div>
-    ${loadErr ? `<div class="card rank-err"><b>랭킹 서버에 연결하지 못했어요</b><p>${esc(loadErr)}</p><p class="hint">Firebase 콘솔 → Realtime Database → 규칙(Rules)에서 <code>ranking</code> 읽기/쓰기가 허용돼 있는지 확인해 주세요. (README에 규칙 예시가 있어요)</p></div>` : ""}
+    ${loadErr ? (TS.preview ? `<div class="card rank-err"><b>🔍 미리보기 모드</b><p>미리보기에선 랭킹 서버에 접속하지 않아요. 주소 끝의 <code>?preview</code> 를 지우면 원래 랭킹이 보여요.</p></div>`
+      : `<div class="card rank-err"><b>랭킹을 불러오지 못했어요</b><p>인터넷 연결을 확인하고 🔄 새로고침을 눌러 주세요. 공부 기록은 이 기기에 그대로 남아 있어요.</p><details class="hint"><summary>자세한 오류 (관리자용)</summary>${esc(loadErr)} — Firebase 콘솔 → Realtime Database → 규칙(Rules)에서 <code>ranking</code> 읽기/쓰기가 허용돼 있는지 확인 (README 규칙 예시)</details></div>`) : ""}
     ${lastErr && !loadErr ? `<p class="hint">⚠️ 내 기록 업로드 실패: ${esc(lastErr)}</p>` : ""}
     ${podium.length ? `<div class="podium">${[1, 0, 2].filter((i) => podium[i]).map((i) => {
       const { e, v } = podium[i];

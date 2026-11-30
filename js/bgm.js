@@ -331,7 +331,9 @@ document.addEventListener("keydown", (e) => {
 const ready = reload();
 let titleOn = false;
 // 페이지를 열자마자 메인 테마를 미리 받아 둠 → 시작 화면에서 바로(막히면 첫 터치 순간) 재생
-if (st.onStart) { audio.preload = "auto"; audio.src = BGM_BASE + encodeURIComponent("01. Trickal Main Title.mp3"); audio.load(); }
+// 휴대폰·데이터 절약 모드에선 통째로(4MB) 미리 받지 않고 앞부분만 → 재생하면서 이어 받음
+const lightNet = (() => { try { const c = navigator.connection; return !!(c && (c.saveData || /2g|3g/.test(c.effectiveType || ""))) || matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } })();
+if (st.onStart) { audio.preload = lightNet ? "metadata" : "auto"; audio.src = BGM_BASE + encodeURIComponent("01. Trickal Main Title.mp3"); audio.load(); }
 window.BGM = {
   // 시작 화면에서 볼을 당긴 직후 (사용자 조작이라 자동재생 허용됨)
   onStart() {

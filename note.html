@@ -10,9 +10,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="js/note-store.js?v=14.07"></script>
+<script src="js/note-store.js?v=14.08"></script>
 <script src="js/sado.js"></script>
-<script src="js/spine-data.js?v=14.07"></script>
+<script src="js/spine-data.js?v=14.08"></script>
 <style>
 :root {
   --ink: #3b2a20; --ink-soft: #7a6253; --cream: #fff8e6; --cream-2: #fdecc8; --paper: #fffdf6;
@@ -182,6 +182,13 @@ body.zen .paper { height: 100vh !important; border: 0; border-radius: 0; box-sha
 .tb .seg button { padding: 4px 7px; font-size: 13px; }
 .tb .btn { padding: 4px 7px; font-size: 13px; }
 .tb { gap: 5px; }
+/* 휴대폰: 위에 붙는 도구 줄이 여러 줄로 쌓여 화면 절반을 가리지 않게 한 줄 + 옆으로 밀기 */
+@media (max-width: 640px) {
+  .tb { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+  .tb::-webkit-scrollbar { display: none; }
+  .tb > * { flex: none; white-space: nowrap; }
+  .tb .seg { display: inline-flex; }
+}
 .tbR { margin-left: auto; display: inline-flex; gap: 6px; }
 .btn.mint { background: var(--mint); } .btn.sky { background: var(--sky); }
 .btn.off { opacity: .55; }

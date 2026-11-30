@@ -219,7 +219,9 @@ function stampCheck() {
 TS.on("start", stampCheck);
 
 /* ───── 화면 공통 ───── */
-let pane = "mission";
+let pane = "";
+// 처음 열 때 보여 줄 칸: 시험 기간엔 시험 준비, 이벤트가 끝난 뒤엔 상점(교환 기간) — 끝난 미션이 '진행 중'으로 보이지 않게
+const firstPane = () => (status() === "after" ? (inExam() ? "exam" : shopOpen() ? "shop" : "stamp") : "mission");
 function hero() {
   const st = status(), e = ev();
   const msg = { pre: `${fmtDate(EV.start)} 시작! 시험 준비 도구는 지금부터 쓸 수 있어요`, on: "진행 중!", after: inExam() ? "준비 끝! 이제 시험 기간이에요" : shopOpen() ? "이벤트 종료 · 상점 교환 기간" : "이벤트 종료" }[st];
@@ -233,8 +235,8 @@ function hero() {
       ${st !== "after" ? `<p class="ev-count">${st === "pre" ? "시작까지" : "종료까지"} <b id="ev-count">${countdown()}</b></p>` : ""}
       <div class="ev-chips">
         <span class="ev-coin">${EV.coin.icon} ${esc(EV.coin.name)} <b>${e.charm.toLocaleString()}</b></span>
-        <span class="ev-bonus">📚 집중 보상 ×${EV.focusBonus}</span>
-        <span class="ev-bonus">${EV.coin.icon} 집중 ${EV.charmPerMin}분 = 부적 1</span>
+        ${st === "after" ? "" : `<span class="ev-bonus">📚 집중 보상 ×${EV.focusBonus}</span>
+        <span class="ev-bonus">${EV.coin.icon} 집중 ${EV.charmPerMin}분 = 부적 1</span>`}
       </div>
     </div>
     <div class="ev-cast">${EV.cast.map((id, i) => `<img src="${TS.portrait(TS.SADO_MAP[id])}" onerror="this.src='${TS.chibiSrc(TS.SADO_MAP[id])}'" style="--r:${[-8, 0, 8][i]}deg" alt="">`).join("")}
@@ -248,6 +250,7 @@ function render() {
   const el = $("view-event");
   if (!el) return;
   const rc = readyCount();
+  if (!pane) pane = firstPane();
   el.innerHTML = `${hero()}
     <div class="seg ev-seg">${PANES.map(([k, l]) => `<button data-evp="${k}" class="${k === pane ? "on" : ""}">${l}${k === "mission" && rc ? `<em class="dot"></em>` : ""}</button>`).join("")}</div>
     <div id="ev-pane"></div>`;
@@ -263,12 +266,14 @@ function missionHTML(m, prog, ready, done, key) {
   return `<div class="quest ${done ? "claimed" : ""} ${ready ? "ready" : ""}">
     <div><div class="quest-title">${esc(m.title)}</div><div class="quest-rw"><span>${EV.coin.icon} ${m.charm}</span></div></div>
     <span class="bar"><i style="width:${(p / m.goal) * 100}%"></i></span><span class="quest-prog">${p} / ${m.goal}</span>
-    <button class="btn small ${ready ? "yellow" : "white"}" data-evclaim="${key}" ${ready ? "" : "disabled"}>${done ? "완료" : ready ? "받기!" : "진행 중"}</button></div>`;
+    <button class="btn small ${ready ? "yellow" : "white"}" data-evclaim="${key}" ${ready ? "" : "disabled"}>${done ? "완료" : ready ? "받기!" : status() === "after" ? "종료" : "진행 중"}</button></div>`;
 }
 function paneMission() {
-  P().innerHTML = `${lockNote()}
-    <div class="card"><h3 class="card-title">📆 오늘의 이벤트 미션 <span class="hint" style="margin:0 0 0 auto">매일 자정 초기화</span></h3>
-      <div class="quest-list">${EV.daily.map((m) => missionHTML(m, dailyProg(m), dailyReady(m), dailyClaimed(m), "d:" + m.id)).join("")}</div></div>
+  const ended = status() === "after";
+  const endNote = ended ? `<p class="ev-lock">⏰ 이벤트 미션은 ${fmtDate(EV.end)}에 끝났어요. ${shopOpen() ? `아직 안 받은 기간 미션 보상은 받을 수 있고, ${esc(EV.coin.name)}은 ${fmtDate(addDays(EV.end, EV.shopDays))}까지 상점에서 쓸 수 있어요.` : "참여해 주셔서 고마워요!"}</p>` : "";
+  P().innerHTML = `${lockNote()}${endNote}
+    ${ended ? "" : `<div class="card"><h3 class="card-title">📆 오늘의 이벤트 미션 <span class="hint" style="margin:0 0 0 auto">매일 자정 초기화</span></h3>
+      <div class="quest-list">${EV.daily.map((m) => missionHTML(m, dailyProg(m), dailyReady(m), dailyClaimed(m), "d:" + m.id)).join("")}</div></div>`}
     <div class="card"><h3 class="card-title">🏁 기간 미션</h3>
       <div class="quest-list">${EV.once.map((m) => missionHTML(m, m.prog(study(), ev()), onceReady(m), ev().once.includes(m.id), "o:" + m.id)).join("")}</div></div>`;
   P().querySelectorAll("[data-evclaim]").forEach((b) => (b.onclick = () => {

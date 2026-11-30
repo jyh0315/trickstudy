@@ -71,3 +71,9 @@
   .nb .partner { transform: none; outline-width: 5px; outline-offset: -8px; }
 }
 @media (prefers-reduced-motion: reduce) { .nb .tabs button { transition: none; } }
+
+/* 휴대폰: 대표 사도는 붙박이가 아니라서 위로 밀어 둔 칸(top)을 없앰 (메뉴 줄과 겹치던 문제), 색인 탭은 헤더 바로 아래 */
+@media (max-width: 900px) {
+  .nb .stage { top: 0; }
+  .nb .tabs { top: var(--tb-h, 60px); }
+}

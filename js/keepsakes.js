@@ -64,7 +64,9 @@ function addButton() {
     b.textContent = `💝 애장품 ${ids.filter(has).length}/${ids.length}`;
   };
   upd(); TS.on && TS.on("refresh", upd);
-  TS.sadoNotes && TS.sadoNotes().then(upd);
+  // 교주노트 자료(약 0.8MB)는 사도 탭을 처음 열 때 받음 (첫 화면을 가볍게)
+  const want = () => TS.sadoNotes && TS.sadoNotes().then(upd);
+  if (TS.view === "sado") want(); else TS.on && TS.on("view", (v) => { if (v === "sado") want(); });
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton); else addButton();
 })();

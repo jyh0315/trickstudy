@@ -23,8 +23,8 @@ const pushRecent = (n) => { try { localStorage.setItem(RKEY, JSON.stringify([n, 
 const CSS = `
 *{box-sizing:border-box} body{margin:0;background:#fff8e6;font:13px "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#3b2a20}
 .ep{display:flex;flex-direction:column;height:100vh}
-.ep-top{display:flex;gap:4px;padding:6px;align-items:center;border-bottom:2px solid #3b2a20;background:#ffe9a8}
-.ep-top button{font:12px inherit;font-weight:700;border:2px solid #3b2a20;border-radius:9px;background:#fff;padding:3px 8px;cursor:pointer;color:#3b2a20}
+.ep-top{display:flex;flex-wrap:wrap;gap:4px;padding:6px;align-items:center;border-bottom:2px solid #3b2a20;background:#ffe9a8}
+.ep-top button{white-space:nowrap;font:12px inherit;font-weight:700;border:2px solid #3b2a20;border-radius:9px;background:#fff;padding:3px 8px;cursor:pointer;color:#3b2a20}
 .ep-top button.on{background:#ffd24d}
 .ep-top .sp{flex:1}
 .ep-top .sz{display:inline-flex;gap:2px}
@@ -83,7 +83,17 @@ function build(win) {
 }
 
 let win = null;
+// 휴대폰·태블릿: 작은 창(새 탭)이 어색해서 페이지 안 팝업에 같은 판을 띄움
+const touchOnly = () => window.matchMedia && matchMedia("(pointer: coarse)").matches && !matchMedia("(pointer: fine)").matches;
+function openInline() {
+  TS.modal(`<h2 class="ribbon">😊 볼따구콘</h2><iframe class="emo-frame" title="볼따구콘"></iframe><p class="hint" style="margin:8px 0 0">누르면 복사돼요. 그림을 꾹 누르면 저장·공유할 수도 있어요.</p>`, (m) => {
+    const f = m.querySelector("iframe"), w = f.contentWindow;
+    w.document.open(); w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body></body></html>'); w.document.close();
+    build(w);
+  });
+}
 async function open() {
+  if (touchOnly() && window.TS && TS.modal) return openInline();
   if (win && !win.closed) { win.focus(); return; }
   try {
     if ("documentPictureInPicture" in window) {

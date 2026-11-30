@@ -22,6 +22,8 @@ function load() {
 }
 TS.sadoNotes = load;
 TS.sadoNotesData = () => DATA;
+// 호감도 레벨업 때 바로 쓸 수 있게, 첫 화면이 다 뜬 뒤 한가할 때 미리 받아 둠
+setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 0)))(() => load()), 12000);
 (window.requestIdleCallback || ((f) => setTimeout(f, 4000)))(() => load(), { timeout: 8000 });
 
 const lv = (id) => (PREVIEW ? 99 : TS.affLevel ? TS.affLevel(id) : 1);

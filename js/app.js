@@ -96,6 +96,16 @@ if (PREVIEW_ALL) {
     b.title = "주소 끝의 ?preview 를 지우면 원래대로"; document.body.appendChild(b);
   });
 }
+/* 헤더 높이를 CSS 변수로 (휴대폰에선 헤더가 두 줄이라, 위에 붙는 탭이 헤더 밑에 가려지지 않게) */
+document.addEventListener("DOMContentLoaded", () => {
+  const tb = document.querySelector(".topbar"); if (!tb) return;
+  const setH = () => document.documentElement.style.setProperty("--tb-h", tb.offsetHeight + "px");
+  setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(tb); else addEventListener("resize", setH);
+  // 휴대폰 메뉴 줄: 옆으로 더 있으면 끝을 흐리게 (밀어서 볼 수 있다는 표시)
+  const tabs = document.getElementById("tabs"); if (!tabs) return;
+  const edge = () => { tabs.classList.toggle("more-r", tabs.scrollLeft + tabs.clientWidth < tabs.scrollWidth - 4); tabs.classList.toggle("more-l", tabs.scrollLeft > 4); };
+  tabs.addEventListener("scroll", edge, { passive: true }); addEventListener("resize", edge); setTimeout(edge, 300);
+});
 const save = () => { if (PREVIEW_ALL) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ } };
 
 /* ───── 텍스트 ───── */
@@ -1261,6 +1271,7 @@ function knock() {
 
 /* ───── 모듈 공개 API ───── */
 window.TS = {
+  preview: PREVIEW_ALL,
   get state() { return state; }, get view() { return view; }, get modalOpen() { return modalOpen; },
   save, refresh, go, on, emit, views, lineHooks, chatterHooks, detailHooks, rewardHooks,
   modal, confirmModal, toast, confetti, sfx, voice, say, sayKind, renderPartner,
