@@ -9,7 +9,7 @@
 /* 성격별 기본 말투. 함수 인자 d = 편지 데이터(아래 build 참고), me = 교주 이름 */
 const LETTER_TONE = {
   pure: {
-    hi: (d) => `사랑하는 ${d.me}님께!`,
+    hi: (d) => `사랑하는 ${d.who}께!`,
     total: (d) => `지난주에 교주님은 무려 ${d.totalT}이나 공부했어요! ${d.days}일이나 책상에 앉았다니, 정말 대단해요.`,
     zero: () => `지난주엔 공부 기록이 하나도 없었어요… 혹시 많이 바빴어요? 괜찮아요, 이번 주에 같이 다시 시작해요!`,
     best: (d) => `제일 열심히 한 날은 ${d.bestT}이었어요. 그날 교주님 옆에서 엄청 뿌듯했어요!`,
@@ -42,14 +42,14 @@ const LETTER_TONE = {
     bye: () => `이번 주도 같이 다 부숴버리자! 크히히히!`,
   },
   jolly: {
-    hi: (d) => `${d.me}님 안녕안녕~!`,
-    total: (d) => `지난주에 ${d.totalT} 공부했어요! ${d.days}일이나요! 짝짝짝~!`,
+    hi: (d) => `${d.who} 안녕안녕~!`,
+    total: (d) => `지난주에 ${d.totalT}이나 공부했어요! ${d.days}일 동안 책상에 앉았다니, 짝짝짝~!`,
     zero: () => `지난주는 공부 휴가였나 봐요! 헤헤, 이번 주엔 같이 신나게 달려 봐요!`,
-    best: (d) => `${d.bestT}이 최고 기록이에요! 그날 교주님 완전 반짝반짝했어요!`,
+    best: (d) => `최고 기록은 ${d.bestT}이에요! 그날 교주님 완전 반짝반짝했어요!`,
     top: (d) => `${d.topEul} 제일 많이 했어요! ${d.low ? `${d.low}도 같이 놀아 줘요~` : ""}`,
     up: (d) => `지난번보다 ${d.diffT} 더 했어요! 레벨 업~!`,
     down: (d) => `지난번보다 ${d.diffT} 덜 했지만, 이번 주에 확 올리면 돼요!`,
-    goal: (d) => (d.goalDays ? `목표를 ${d.goalDays}번 달성! 축하 파티 해야겠어요!` : `이번 주엔 목표 달성 파티 꼭 해요!`),
+    goal: (d) => (d.goalDays ? `하루 목표도 ${d.goalDays}번이나 달성! 축하 파티 해야겠어요!` : `이번 주엔 하루 목표 달성 파티 꼭 해요!`),
     bye: () => `이번 주도 신나게 가 보자고요! 출발~!`,
   },
   gloomy: {
@@ -64,7 +64,7 @@ const LETTER_TONE = {
     bye: () => `…이번 주도 옆에 있을게.`,
   },
   special: {
-    hi: (d) => `친애하는 ${d.me}님께.`,
+    hi: (d) => `친애하는 ${d.who}께.`,
     total: (d) => `지난주, 교주님은 ${d.totalT} 동안 ${d.days}일을 배움에 바치셨어요.`,
     zero: () => `지난주엔 배움의 기록이 비어 있었어요. 새로운 한 주는 언제나 다시 시작할 기회예요.`,
     best: (d) => `${d.bestT}의 교주님은 특히 빛났답니다.`,
@@ -81,7 +81,7 @@ const LETTER_TONE = {
    {c} 는 교주를 부르는 말. 성격 기본 말투가 사도 말투와 같으면 성격 말투를, 다르면 이걸 씀 */
 const LETTER_STYLE = {
   jon: {
-    hi: (d) => `${d.mePre}교주님께!`,
+    hi: (d) => `${d.who}께!`,
     total: (d) => `지난주에 ${d.totalT} 공부하셨어요. ${d.days}일이나 책상에 앉으셨네요!`,
     zero: () => `지난주엔 공부 기록이 없었어요. 바쁘셨던 거죠? 이번 주에 같이 다시 시작해요!`,
     best: (d) => `제일 열심히 한 날은 ${d.bestT}이었어요.`,
@@ -92,7 +92,7 @@ const LETTER_STYLE = {
     bye: () => `이번 주도 곁에서 응원할게요!`,
   },
   da: {
-    hi: (d) => `${d.mePre}교주님께 올립니다.`,
+    hi: (d) => `${d.who}께 올립니다.`,
     total: (d) => `지난주 교주님의 공부 기록은 총 ${d.totalT}, ${d.days}일입니다.`,
     zero: () => `지난주 공부 기록이 비어 있습니다. 이번 주에는 다시 시작하시길 바랍니다.`,
     best: (d) => `가장 훌륭했던 날은 ${d.bestT}입니다.`,
@@ -151,7 +151,7 @@ const LETTER_VOICE = {
     bye: () => `이번 주도 내 섬에서 편하게 쉬다 가그마~ 응원하그마!`,
   },
   vivi: { // 비비: 은의 용족 숙녀, "~사와요/~것이와요", 스스로를 "소녀"
-    hi: (d) => `${d.mePre}교주님께, 소녀 비비가 편지를 올리사와요.`,
+    hi: (d) => `${d.who}께, 소녀 비비가 편지를 올리사와요.`,
     total: (d) => `지난주에 ${d.totalT}이나 공부하셨사와요. ${d.days}일이라니 훌륭한 것이와요.`,
     zero: () => `지난주 공부 기록이 없는 것이와요… 숙녀는 약속을 지키는 법. 이번 주엔 꼭 하시와요.`,
     best: (d) => `${d.bestT}이 가장 눈부셨사와요. 은처럼 반짝였던 것이와요.`,
@@ -173,7 +173,7 @@ const LETTER_VOICE = {
     bye: () => `이번 주도 열심히 하면 여왕이 빵… 아니 상을 줄게! 진짜야!`,
   },
   ner: { // 네르: 세계수 교단 사제장, 공손하고 단정한 존댓말, 완벽주의, 교단 재정 걱정
-    hi: (d) => `세계수 교단 사제장 네르가 ${d.mePre}교주님께 올립니다.`,
+    hi: (d) => `세계수 교단 사제장 네르가 ${d.who}께 올립니다.`,
     total: (d) => `지난주 교주님의 수행 기록은 총 ${d.totalT}, ${d.days}일이에요. 꼼꼼히 기록해 두었어요.`,
     zero: () => `지난주 수행 기록이 비어 있네요. …교주님, 저는 화나지 않았어요. 정말이에요.`,
     best: (d) => `${d.bestT}의 수행이 가장 훌륭했어요. 수양록에 따로 표시해 두었답니다.`,
@@ -184,8 +184,8 @@ const LETTER_VOICE = {
     bye: () => `이번 주도 세계수의 가호가 함께하길. 수양록, 잊지 말고 채워 주세요.`,
   },
   butter: { // 버터: 활발, 간식·장난 좋아함
-    hi: (d) => `${d.me}님! 버터예요~!`,
-    total: (d) => `지난주에 ${d.totalT}이나 공부했어요! ${d.days}일이나요! 버터가 박수 쳐 줄게요, 짝짝짝!`,
+    hi: (d) => `${d.who}! 버터예요~!`,
+    total: (d) => `지난주에 ${d.totalT}이나 공부했어요! ${d.days}일이나 했어요! 버터가 박수 쳐 줄게요, 짝짝짝!`,
     zero: () => `지난주엔 공부를 안 했네요? 헤헤, 버터랑 너무 놀았나 봐요! 이번 주엔 같이 해요!`,
     best: (d) => `${d.bestT}엔 진짜 오래 했어요! 버터는 옆에서 간식 지켜 줬어요!`,
     top: (d) => `${d.topEul} 제일 많이 했어요! ${d.low ? `${d.low}도 심심하대요~` : ""}`,
@@ -199,7 +199,7 @@ const LETTER_VOICE = {
     total: (d) => `지난주에 ${d.totalT}… ${d.days}일이나 했어… 코미보다 부지런해…`,
     zero: () => `지난주 공부 0분… 코미랑 똑같네… 근데 교주는 시험 있잖아… 해야 해…`,
     best: (d) => `${d.bestT}엔 오래 했더라… 코미는 그날 낮잠 잤어…`,
-    top: (d) => `${d.top}만 했어… 이런 걸 편식이라고 하던데… 책에서 봤어… ${d.low ? `${d.low}도…` : ""}`,
+    top: (d) => `${d.top}만 잔뜩 했어… 이런 걸 편식이라고 하던데… 책에서 봤어… ${d.low ? `${d.low}도…` : ""}`,
     up: (d) => `지난번보다 ${d.diffT} 늘었어… 성장 곡선이라는 거래… 책에서 봤어…`,
     down: (d) => `지난번보다 ${d.diffT} 줄었어… 워라밸이야…? 코미는 좋다고 생각해…`,
     goal: (d) => (d.goalDays ? `목표도 ${d.goalDays}번 채웠어… 대단해… 코미는 못 해…` : `목표는… 못 채웠네… 코미도 목표 같은 거 없어…`),
@@ -228,7 +228,7 @@ const LETTER_VOICE = {
     bye: () => `이번 주도 활활 타오르라고! …응원하는 거 아니거든!`,
   },
   rim: { // 림: 질서의 유령, 정중한 존댓말("~습니다/~죠"), 말주변 없다며 걱정하는 아재 개그, "푸흡"
-    hi: (d) => `${d.mePre}교주님께. 림입니다. 말주변이 없어서… 편지로 대신합니다.`,
+    hi: (d) => `${d.who}께. 림입니다. 말주변이 없어서… 편지로 대신합니다.`,
     total: (d) => `지난주 공부는 ${d.totalT}, ${d.days}일입니다. 공을 들여 부지런히 하셨으니 '공부'죠. …푸흡.`,
     zero: () => `지난주 공부 기록이 비어 있습니다. 이유만 괜찮다면… 못 들어드릴 부탁은 없습니다. 이번 주엔 함께하시죠.`,
     best: (d) => `${d.bestT}이 가장 길었습니다. 그날은 무척 질서정연했죠.`,
@@ -237,6 +237,17 @@ const LETTER_VOICE = {
     down: (d) => `지난번보다 ${d.diffT} 줄었습니다. 괜찮습니다. 차 한 잔 하시고 다시 시작하시죠.`,
     goal: (d) => (d.goalDays ? `목표는 ${d.goalDays}번 달성하셨습니다. 질서의 유령으로서 인정합니다.` : `목표는 아직입니다. 천천히 질서를 세워 보시죠.`),
     bye: () => `더 이상 혼자가 아니라는 생각에 마음이 평온합니다. 이번 주도 곁에 있겠습니다.`,
+  },
+  shuro: { // 슈로: 떠돌이 검사, 교주에겐 존댓말·친구에겐 반말, 수련·대련·승부를 좋아함
+    hi: (d) => `${d.who}, 슈로예요. 이번엔 검 대신 펜을 들어 봤어요.`,
+    total: (d) => `지난주에 ${d.totalT}이나 공부하셨더라고요. ${d.days}일 동안 꾸준히 수련하신 셈이네요!`,
+    zero: () => `지난주엔 공부 기록이 없네요. 수련도 쉬는 날이 있는 법이죠. 이번 주에 다시 한판 붙어 봐요!`,
+    best: (d) => `제일 치열했던 날은 ${d.bestT}이었어요. 옆에서 보는데 저까지 손이 근질근질했다니까요!`,
+    top: (d) => `${d.topEul} 제일 많이 갈고닦으셨네요. ${d.low ? `${d.low}도 한 번쯤 칼을 맞대 봐야 친해져요.` : ""}`,
+    up: (d) => `지난번보다 ${d.diffT} 더 하셨어요! 한 차원 더 강해지셨네요.`,
+    down: (d) => `지난번보다 ${d.diffT} 줄었지만, 크게 신경 쓰지 마세요. 진짜 승부는 이번 주니까요!`,
+    goal: (d) => (d.goalDays ? `하루 목표도 ${d.goalDays}번 달성하셨어요. 이 정도면 썩 나쁘지 않은 게 아니라, 꽤 대단한 거예요!` : `이번 주엔 하루 목표부터 한 번 쓰러뜨려 봐요!`),
+    bye: () => `이번 주도 같이 수련해요. 교주님이라면 분명 이길 거예요!`,
   },
   mayo: { // 마요: 수집가, "~임" 음슴체
     hi: (d) => `${d.me}에게. 마요임.`,
@@ -264,6 +275,10 @@ const addDays = (key, n) => { const d = new Date(key + "T00:00"); d.setDate(d.ge
 // 받침 있으면 a, 없으면 b (수학을 / 과학은 / 영어를)
 const josa = (w, a, b) => { if (!w) return ""; const c = w.charCodeAt(w.length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
 const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`);
+// 편지 속 날짜: "11월 29일 일요일" (뒤에 이/엔/의 가 자연스럽게 붙음)
+const fmtDayLong = (key) => { const d = new Date(key + "T00:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS[(d.getDay() + 6) % 7]}요일`; };
+// 교주를 부르는 말: 이름이 없으면 "교주님", "○○교주"면 "○○교주님", 그 밖엔 "○○ 교주님"
+const whoOf = (n) => { n = (n || "").trim(); if (!n || n === "교주" || n === "교주님") return "교주님"; if (/교주님$/.test(n)) return n; if (/교주$/.test(n)) return n + "님"; return n + " 교주님"; };
 const fmtDay = (key) => { const d = new Date(key + "T00:00"); return `${d.getMonth() + 1}월 ${d.getDate()}일(${DAYS[(d.getDay() + 6) % 7]})`; };
 
 /* 한 주(월요일 key) 기록 모으기 */
@@ -296,8 +311,8 @@ function compose(L) {
   const say = (k, d) => { const t = (v[k] || base[k])(d).replace(/\{c\}/g, call); return v[k] || k === "hi" ? t : (typeof ticText === "function" ? ticText(c.id, t) : t); };
   const subj = Object.entries(L.subj || {}).sort((a, b) => b[1] - a[1]);
   const d = {
-    me: S().name || "교주", mePre: !S().name || S().name === "교주" ? "" : S().name + " ", totalT: fmtMin(L.total), days: L.days, goalDays: L.goalDays,
-    bestT: L.best ? `${fmtDay(L.best.k)} (${fmtMin(L.best.m)})` : "",
+    me: S().name || "교주", who: whoOf(S().name), totalT: fmtMin(L.total), days: L.days, goalDays: L.goalDays,
+    bestT: L.best ? `${fmtMin(L.best.m)} 공부한 ${fmtDayLong(L.best.k)}` : "",
     top: subj[0] ? subj[0][0] : "", low: subj.length > 1 && subj[subj.length - 1][1] < subj[0][1] / 3 ? subj[subj.length - 1][0] : "",
     diffT: fmtMin(Math.abs(L.total - L.prevTotal)),
   };
@@ -314,7 +329,9 @@ function compose(L) {
 /* 추신: 그 사도의 실제 대사 한 줄 (편지마다 정해짐) */
 function addPS(lines, c, L) {
   const sv = typeof voiceOf === "function" ? voiceOf(c.id) : null;
-  const pool = sv && sv.idle ? sv.idle.filter((t) => t.length >= 8) : [];
+  // 교주에게 하는 말만 (다른 사도한테 하는 혼잣말·전투 대사는 편지에 어색해서 뺌)
+  const ok = (t) => t.length >= 8 && /교주/.test(t) && !/\[\d+\]/.test(t);
+  const pool = sv ? [...(sv.idle || []), ...(sv.pat || []), ...(sv.partner || [])].filter(ok) : [];
   if (pool.length) { let h = 0; for (const ch of L.week) h = (h * 31 + ch.charCodeAt(0)) >>> 0; lines.push(`P.S. ${pool[h % pool.length]}`); }
   return lines;
 }
