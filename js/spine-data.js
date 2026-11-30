@@ -102,7 +102,7 @@ const SPINE_DATA = {
   "posher": { dir: "Posher", skins: [["Posher", "Base"], ["PosherSkin1", "Skin 1"], ["PosherSkin2", "Skin 2"], ["PosherSkin3", "Skin 3"], ["PosherSkin4", "Skin 4"]] },
   "raika": { dir: "Raika", skins: [["Laika", "Skin 1"], ["LaikaSkin1", "Skin 2"], ["LaikaSkin2", "Skin 3"], ["LaikaSkin3", "Skin 4"]] },
   "ran": { dir: "Ran", skins: [["Ran", "Base"], ["RanSkin1", "Skin 1"], ["RanSkin2", "Skin 2"], ["RanSkin3", "Skin 3"], ["RanSkin4", "Skin 4"]] },
-  "renewa": { dir: "Renewa", skins: [["RenewaAwaken", "Skin 1"], ["RenewaAwakenSkin1", "Skin 2"], ["RenewaAwakenSkin2", "Skin 3"]] },
+  "renewa": { dir: "Renewa", skins: [["RenewaAwaken", "Skin 1"], ["RenewaAwakenSkin1", "Skin 2"], ["RenewaAwakenSkin2", "Skin 3"], ["RenewaAwakenSkin3", "Skin 4"]] },
   "iris": { dir: "Iris", skins: [["Iris", "Base"], ["IrisSkin1", "Skin 1"]] },
   "ricotta": { dir: "Ricotta", skins: [["Ricota", "Skin 1"], ["RicotaSkin1", "Skin 2"], ["RicotaSkin2", "Skin 3"]] },
   "rim": { dir: "Rim", skins: [["Rim", "Base"], ["RimSkin1", "Skin 1"], ["RimSkin2", "Skin 2"], ["RimSkin3", "Skin 3"]] },
