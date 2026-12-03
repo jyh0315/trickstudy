@@ -2918,3 +2918,9 @@ body:has(.modal-back) .tk-card { opacity: 0; pointer-events: none; transition: o
   #tabs.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
 }
 #story.sp-portrait > .sp-tip { left: 10px; right: 10px; top: auto; bottom: 150px; max-width: none; font-size: 13px; z-index: 3; }
+/* 시작 화면 안전장치 버튼 (사도 그림을 못 불러올 때) */
+.ttl-go { position: absolute; left: 50%; bottom: calc(max(80px, 11vh) + 58px); transform: translateX(-50%); z-index: 8; white-space: nowrap;
+  font: 22px var(--font-title); color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); border-radius: 999px; padding: 10px 26px; box-shadow: 0 5px 0 var(--ink); cursor: pointer; animation: modalin .4s cubic-bezier(.3,1.5,.6,1); }
+.ttl-go.small { font-size: 14px; padding: 5px 14px; border-width: 3px; box-shadow: 0 3px 0 var(--ink); opacity: .9; bottom: calc(max(80px, 11vh) + 44px); }
+.ttl-go.hidden { display: none; }
+.ttl-scene.go .ttl-go, .ttl-scene.bye .ttl-go { display: none; }

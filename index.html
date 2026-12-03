@@ -5,16 +5,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>트릭스터디 ~교주님 공부하세요!~</title>
   <meta name="description" content="트릭컬 사도들과 함께하는 공부 타이머 · 퀘스트 · 사도 모집">
-  <link rel="icon" href="assets/chibi/erpin.webp?v=14.08">
+  <link rel="icon" href="assets/chibi/erpin.webp?v=14.09">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <script>/* 🛟 비상 화면: 시작하다 오류로 멈추면(빈 화면) 오류 내용 + 새로고침 + 기록 백업을 보여 줌 */
+    (function () {
+      var errs = [];
+      addEventListener("error", function (e) { errs.push((e.message || "오류") + (e.filename ? " @ " + e.filename.split("/").pop().split("?")[0] + ":" + e.lineno : "")); });
+      addEventListener("unhandledrejection", function (e) { errs.push("Promise: " + ((e.reason && e.reason.message) || e.reason)); });
+      var check = function () {
+        if (window.__tsBooted) return;
+        // 아직 파일을 받는 중(느린 인터넷)이면 조금 더 기다림 — 다 받았는데도 시작을 못 했을 때만 비상 화면
+        if (document.readyState === "loading") return setTimeout(check, 3000);
+        var d = document.createElement("div");
+        d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#fff8e6;color:#3b2a20;font:15px/1.6 sans-serif;padding:24px;overflow:auto";
+        d.innerHTML = "<h2 style='margin:0 0 8px'>😵 트릭스터디를 여는 중에 문제가 생겼어요</h2>" +
+          "<p>새로고침해도 안 되면 아래 오류 내용을 캡처해서 알려 주세요. 공부 기록은 이 브라우저에 그대로 있어요.</p>" +
+          "<pre style='white-space:pre-wrap;background:#fff;border:2px solid #3b2a20;border-radius:10px;padding:10px;font-size:12px'>" +
+          (errs.length ? errs.slice(0, 8).join("\n").replace(/</g, "&lt;") : "오류 메시지 없음 — 인터넷이 느리거나 파일을 다 받지 못했을 수 있어요") +
+          "\n" + navigator.userAgent.replace(/</g, "&lt;") + "</pre>" +
+          "<p><button id='ts-rl' style='font-size:16px;padding:8px 16px;margin-right:8px'>🔄 새로고침</button>" +
+          "<button id='ts-bk' style='font-size:16px;padding:8px 16px'>💾 공부 기록 백업 받기</button></p>";
+        document.body.appendChild(d);
+        document.getElementById("ts-rl").onclick = function () { location.reload(); };
+        document.getElementById("ts-bk").onclick = function () {
+          var data = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^trick/.test(k)) data[k] = localStorage.getItem(k); } } catch (e) {}
+          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+          a.download = "trickstudy-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+        };
+      };
+      setTimeout(check, 8000);
+    })();
+  </script>
   <script>/* 심플 모드: 그리기 전에 적용해서 캐릭터 그림이 잠깐도 안 보이게 */
     try { if (localStorage.getItem("trickstudy-mode") === "plain") document.documentElement.classList.add("plain"); } catch (e) {}
   </script>
   <link rel="stylesheet" href="css/spine-player.css">
-  <link rel="stylesheet" href="css/style.css?v=14.08">
-  <link rel="stylesheet" href="css/notebook.css?v=14.08" id="nb-css">
+  <link rel="stylesheet" href="css/style.css?v=14.09">
+  <link rel="stylesheet" href="css/notebook.css?v=14.09" id="nb-css">
   <script>/* 📓 기본 디자인 = 「교주의 공부 수첩」 틀 (오른쪽 색인 탭). 예전 배치는 주소 끝에 ?design=classic */
     (function () { if (new URLSearchParams(location.search).get("design") === "classic") { var l = document.getElementById("nb-css"); if (l) l.remove(); return; }
       document.documentElement.classList.add("nb"); })();
@@ -353,65 +382,65 @@
   <div id="modal-root"></div>
   <div id="toasts"></div>
 
-  <script src="js/sado.js?v=14.08"></script>
+  <script src="js/sado.js?v=14.09"></script>
   <script src="js/vendor/spine-player.min.js"></script>
-  <script src="js/spine-fix.js?v=14.08"></script>
-  <script src="js/spine-data.js?v=14.08"></script>
-  <script src="js/artifacts.js?v=14.08"></script>
-  <script src="js/ssbg-list.js?v=14.08"></script>
-  <script src="js/data.js?v=14.08"></script>
-  <script src="js/voice-text.js?v=14.08"></script>
-  <script src="js/sado-voice.js?v=14.08"></script>
-  <script src="js/sado-touch.js?v=14.08"></script>
-  <script src="js/app.js?v=14.08"></script>
-  <script src="js/affection.js?v=14.08"></script>
-  <script src="js/keepsakes.js?v=14.08"></script>
-  <script src="js/kyoju-note.js?v=14.08"></script>
-  <script src="js/banquet.js?v=14.08"></script>
-  <script src="js/phone.js?v=14.08"></script>
-  <script src="js/balance.js?v=14.08"></script>
-  <script src="js/profile.js?v=14.08"></script>
-  <script src="js/battle-lines.js?v=14.08"></script>
-  <script src="js/boss.js?v=14.08"></script>
-  <script src="js/party.js?v=14.08"></script>
-  <script src="js/schedule.js?v=14.08"></script>
-  <script src="js/grass.js?v=14.08"></script>
-  <script src="js/pip.js?v=14.08"></script>
-  <script src="js/emopip.js?v=14.08"></script>
-  <script src="js/ranking.js?v=14.08"></script>
-  <script src="js/bgm.js?v=14.08"></script>
-  <script src="js/title.js?v=14.08"></script>
-  <script src="js/event.js?v=14.08"></script>
-  <script src="js/season.js?v=14.08"></script>
-  <script src="js/growth.js?v=14.08"></script>
-  <script src="js/yearly.js?v=14.08"></script>
-  <script src="js/talk.js?v=14.08"></script>
-  <script src="js/knockgame.js?v=14.08"></script>
-  <script src="js/extras.js?v=14.08"></script>
-  <script src="js/tutorial.js?v=14.08"></script>
-  <script src="js/fixsubj.js?v=14.08"></script>
-  <script src="js/sync.js?v=14.08"></script>
-  <script src="js/r3.js?v=14.08"></script>
-  <script src="js/live.js?v=14.08"></script>
-  <script src="js/screensaver.js?v=14.08"></script>
-  <script src="js/pet.js?v=14.08"></script>
-  <script src="js/story-data.js?v=14.08"></script>
-  <script src="js/cg-catalog.js?v=14.08"></script>
-  <script src="js/theme-info.js?v=14.08"></script>
-  <script src="js/cg-video-map.js?v=14.08"></script>
-  <script src="js/story-data2.js?v=14.08"></script>
-  <script src="js/story-extra.js?v=14.08"></script>
-  <script src="js/story-s3.js?v=14.08"></script>
-  <script src="js/story-tt.js?v=14.08"></script>
-  <script src="js/story-refine.js?v=14.08"></script>
-  <script src="js/achieve-more.js?v=14.08"></script>
-  <script src="js/story.js?v=14.08"></script>
-  <script src="js/date.js?v=14.08"></script>
-  <script src="js/cgalbum.js?v=14.08"></script>
-  <script src="js/letter.js?v=14.08"></script>
-  <script src="js/letter-voice.js?v=14.08"></script>
-  <script src="js/studyroom.js?v=14.08"></script>
-  <script src="js/note-store.js?v=14.08"></script>
-  <script src="js/notes.js?v=14.08"></script>
+  <script src="js/spine-fix.js?v=14.09"></script>
+  <script src="js/spine-data.js?v=14.09"></script>
+  <script src="js/artifacts.js?v=14.09"></script>
+  <script src="js/ssbg-list.js?v=14.09"></script>
+  <script src="js/data.js?v=14.09"></script>
+  <script src="js/voice-text.js?v=14.09"></script>
+  <script src="js/sado-voice.js?v=14.09"></script>
+  <script src="js/sado-touch.js?v=14.09"></script>
+  <script src="js/app.js?v=14.09"></script>
+  <script src="js/affection.js?v=14.09"></script>
+  <script src="js/keepsakes.js?v=14.09"></script>
+  <script src="js/kyoju-note.js?v=14.09"></script>
+  <script src="js/banquet.js?v=14.09"></script>
+  <script src="js/phone.js?v=14.09"></script>
+  <script src="js/balance.js?v=14.09"></script>
+  <script src="js/profile.js?v=14.09"></script>
+  <script src="js/battle-lines.js?v=14.09"></script>
+  <script src="js/boss.js?v=14.09"></script>
+  <script src="js/party.js?v=14.09"></script>
+  <script src="js/schedule.js?v=14.09"></script>
+  <script src="js/grass.js?v=14.09"></script>
+  <script src="js/pip.js?v=14.09"></script>
+  <script src="js/emopip.js?v=14.09"></script>
+  <script src="js/ranking.js?v=14.09"></script>
+  <script src="js/bgm.js?v=14.09"></script>
+  <script src="js/title.js?v=14.09"></script>
+  <script src="js/event.js?v=14.09"></script>
+  <script src="js/season.js?v=14.09"></script>
+  <script src="js/growth.js?v=14.09"></script>
+  <script src="js/yearly.js?v=14.09"></script>
+  <script src="js/talk.js?v=14.09"></script>
+  <script src="js/knockgame.js?v=14.09"></script>
+  <script src="js/extras.js?v=14.09"></script>
+  <script src="js/tutorial.js?v=14.09"></script>
+  <script src="js/fixsubj.js?v=14.09"></script>
+  <script src="js/sync.js?v=14.09"></script>
+  <script src="js/r3.js?v=14.09"></script>
+  <script src="js/live.js?v=14.09"></script>
+  <script src="js/screensaver.js?v=14.09"></script>
+  <script src="js/pet.js?v=14.09"></script>
+  <script src="js/story-data.js?v=14.09"></script>
+  <script src="js/cg-catalog.js?v=14.09"></script>
+  <script src="js/theme-info.js?v=14.09"></script>
+  <script src="js/cg-video-map.js?v=14.09"></script>
+  <script src="js/story-data2.js?v=14.09"></script>
+  <script src="js/story-extra.js?v=14.09"></script>
+  <script src="js/story-s3.js?v=14.09"></script>
+  <script src="js/story-tt.js?v=14.09"></script>
+  <script src="js/story-refine.js?v=14.09"></script>
+  <script src="js/achieve-more.js?v=14.09"></script>
+  <script src="js/story.js?v=14.09"></script>
+  <script src="js/date.js?v=14.09"></script>
+  <script src="js/cgalbum.js?v=14.09"></script>
+  <script src="js/letter.js?v=14.09"></script>
+  <script src="js/letter-voice.js?v=14.09"></script>
+  <script src="js/studyroom.js?v=14.09"></script>
+  <script src="js/note-store.js?v=14.09"></script>
+  <script src="js/notes.js?v=14.09"></script>
 </body>
 </html>

@@ -1296,11 +1296,13 @@ function boot() {
   if (!state.started) {
     $("bubble-text").textContent = "누가 왔나 봐요…?";
     $("partner-img").src = chibiSrc(SADO_MAP.erpin);
-  } else renderPartner(true);
+  } else { try { renderPartner(true); } catch (e) { console.error("partner", e); } }
   emit("boot");
-  refresh();
-  if (window.TitleScreen) window.TitleScreen.show(afterTitle);
-  else afterTitle();
+  // 한 화면이 오류를 내도 시작 화면·로비까지는 꼭 뜨게
+  try { refresh(); } catch (e) { console.error("refresh", e); }
+  try { if (window.TitleScreen) window.TitleScreen.show(afterTitle); else afterTitle(); }
+  catch (e) { console.error("title", e); const t = document.getElementById("title"); if (t) t.remove(); document.body.classList.remove("title-open"); afterTitle(); }
+  window.__tsBooted = true;
 }
 document.addEventListener("DOMContentLoaded", boot);
 

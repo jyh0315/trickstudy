@@ -82,7 +82,7 @@ function showScene(done, mainId) {
   root.innerHTML = `
     <div class="ttl-bg" style="background-image:url('assets/title-bg.webp')"></div>
     <div class="ttl-logo"><span class="l2">트릭스터디</span><span class="l1">~교주님 공부하세요!~</span></div>
-    <div class="ttl-ver">Ver 14.08 · 교주 전용</div>
+    <div class="ttl-ver">Ver 14.09 · 교주 전용</div>
     <div class="ttl-copy">♥ Trickcal fan-made study</div>
     <div class="ttl-cast">${cast.map((id, i) => `<div class="ttl-actor a${i}" data-id="${id}"></div>`).join("")}</div>
     <div class="ttl-sweep"></div>
@@ -119,7 +119,29 @@ function showScene(done, mainId) {
   renderDday(root.querySelector("#ttl-dday"));
   const ddTimer = setInterval(() => renderDday(root.querySelector("#ttl-dday")), 1000);
   let finished = false, drag = null;
-  const actors = [...root.querySelectorAll(".ttl-actor")].map((el) => ({ el, id: el.dataset.id, live: mountLive(el, el.dataset.id, "bust") }));
+  const actors = [...root.querySelectorAll(".ttl-actor")].map((el) => {
+    let live; try { live = mountLive(el, el.dataset.id, "bust"); } catch (err) { console.warn(err); live = null; }
+    return { el, id: el.dataset.id, live: live || { ready: () => false, near: () => Infinity, grab() {}, move() {}, release(cb) { cb && cb(); }, dispose() {} } };
+  });
+  // 안전장치: 사도 그림을 못 불러오면(느린 인터넷·학교 와이파이·그래픽(WebGL) 꺼짐 등) 당길 볼이 없어 못 들어가던 문제
+  // → 터치 뒤 몇 초 안에 잡을 수 있는 사도가 없으면 「눌러서 시작하기」 버튼, 다 떠도 한참 못 찾으면 작은 「바로 시작」
+  const goBtn = document.createElement("button");
+  goBtn.type = "button"; goBtn.className = "ttl-go hidden"; goBtn.textContent = "▶ 눌러서 시작하기";
+  root.appendChild(goBtn);
+  goBtn.addEventListener("click", (e) => { e.stopPropagation(); if (finished) return; if (!tapped) tap(); finished = true; finish(); });
+  const anyReady = () => actors.some((a) => a.live.ready());
+  const offerGo = (msg, small) => {
+    if (finished || !goBtn.classList.contains("hidden")) return;
+    goBtn.classList.toggle("small", !!small); goBtn.classList.remove("hidden");
+    if (msg) hint.textContent = msg;
+  };
+  const goT = setInterval(() => {
+    if (finished) return clearInterval(goT);
+    if (!tapped) return;
+    const s = (Date.now() - t0) / 1000;
+    if (s > 6 && !anyReady()) { offerGo("사도 그림을 못 불러왔어요"); clearInterval(goT); }
+    else if (s > 20) { offerGo("", true); clearInterval(goT); }
+  }, 500);
   // 겹쳐 있어서, 누른 곳에서 볼이 가장 가까운 사도를 잡음
   const castEl = root.querySelector(".ttl-cast");
   castEl.addEventListener("pointerdown", (e) => {
@@ -190,7 +212,7 @@ function show(done) {
   root.innerHTML = `
     <div class="ttl-bg" style="background-image:url('${bgSrc(s.bg || "trickcal")}')"></div>
     <div class="ttl-logo"><span class="l2">트릭스터디</span><span class="l1">~교주님 공부하세요!~</span></div>
-    <div class="ttl-ver">Ver 14.08 · 교주 전용</div>
+    <div class="ttl-ver">Ver 14.09 · 교주 전용</div>
     <div class="ttl-copy">♥ Trickcal fan-made study</div>
     <div class="ttl-face" id="ttl-face">
       <img id="ttl-img" src="${src}" alt="" draggable="false">
