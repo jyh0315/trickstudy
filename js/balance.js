@@ -71,6 +71,7 @@ function pickWeak() {
 
 /* ───── 보상 조정: 과목 피로도 ───── */
 TS.rewardHooks.push((rw) => {
+  if (BALANCE.exempt && BALANCE.exempt(rw.subject)) return; // 이벤트가 정한 과목은 피로 없음 (예: 올림피아드 기간의 생명)
   const prior = todayOf(rw.subject), lim = BALANCE.fatigueMin;
   const over = Math.max(0, prior + rw.min - lim) - Math.max(0, prior - lim);
   if (over <= 0) return;
@@ -150,11 +151,13 @@ function renderTimerStrip() {
   if (!el) return;
   const rec = recommend(), weak = window.Boss ? window.Boss.ensure().weak : null;
   const cur = TS.timer.t.subject, td = todayOf(cur), m = weekMin();
-  const tired = td >= BALANCE.fatigueMin;
+  const free = !!(BALANCE.exempt && BALANCE.exempt(cur));
+  const tired = !free && td >= BALANCE.fatigueMin;
   el.innerHTML = `
     ${rec ? `<span class="bal-chip rec">⭐ 추천 <b>${esc(rec)}</b> <small>이번 주 ${m[rec] || 0}분</small>${rec !== cur && !TS.timer.t.running ? ` <button class="link" data-subj="${esc(rec)}">이걸로</button>` : ""}</span>` : ""}
     ${weak ? `<span class="bal-chip weak">👹 보스 약점 <b>${esc(weak)}</b> <small>데미지 ×${BALANCE.weakMult}</small>${weak !== cur && weak !== rec && !TS.timer.t.running ? ` <button class="link" data-subj="${esc(weak)}">이걸로</button>` : ""}</span>` : ""}
-    <span class="bal-chip ${tired ? "tired" : ""}">${tired ? "😵" : "🔋"} 오늘 ${esc(cur)} <b>${td}</b>/${BALANCE.fatigueMin}분${tired ? " · 보상 절반!" : ""}</span>`;
+    ${free ? `<span class="bal-chip">🧬 오늘 ${esc(cur)} <b>${td}</b>분 · 올림피아드 기간 피로 없음</span>`
+      : `<span class="bal-chip ${tired ? "tired" : ""}">${tired ? "😵" : "🔋"} 오늘 ${esc(cur)} <b>${td}</b>/${BALANCE.fatigueMin}분${tired ? " · 보상 절반!" : ""}</span>`}`;
   // 과목 선택지에 표시
   document.querySelectorAll("#t-subject option").forEach((o) => {
     const x = o.value, marks = [];

@@ -685,7 +685,8 @@ function updateClock() {
   const clock = $("clock");
   if (clock) {
     $("clock-time").textContent = txt;
-    $("clock-label").textContent = t.tag === "mock" ? "📝 모의고사 중" : t.mode === "focus" ? (t.running ? "집중 중" : "집중") : (t.running ? "휴식 중" : "휴식");
+    const bioL = t.mode === "focus" && window.BioEvent && /생명|생물|bio/i.test(t.subject || "") ? window.BioEvent.label(t.tag) : ""; // 올림피아드 플래너에서 시작한 일
+    $("clock-label").textContent = t.tag === "mock" ? "📝 모의고사 중" : bioL ? `🧬 ${bioL}` : t.mode === "focus" ? (t.running ? "집중 중" : "집중") : (t.running ? "휴식 중" : "휴식");
     clock.classList.toggle("brk", t.mode === "break");
     clock.classList.toggle("running", t.running);
     $("clk-fg").style.strokeDashoffset = 552.9 * (1 - left / dur);
