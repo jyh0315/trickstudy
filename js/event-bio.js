@@ -326,7 +326,7 @@ function stampCheck() {
     <p><b>${esc(BIO.title)}</b> ${st.label} 출석!</p>
     <div class="stamp-row">${BIO.stamps.map((x, i) => `<div class="stamp bio ${i < e.stamps.length ? "on" : ""}"><span>${i < e.stamps.length ? "🧬" : i + 1}</span><small>${x.label}</small></div>`).join("")}</div>
     <div class="reward-row"><span class="reward-chip">🎁 ${esc(st.text)}</span>${drop ? TS.itemChip(drop.id) : ""}</div>
-    <div class="modal-actions"><button class="btn white" data-close>닫기</button><button class="btn mint" data-close data-go="olymp">플래너 열기</button></div>`);
+    <div class="modal-actions"><button class="btn white" data-close>닫기</button><button class="btn mint" data-close data-go="event">플래너 열기</button></div>`);
 }
 TS.on("start", stampCheck);
 
@@ -380,7 +380,7 @@ function hero() {
 }
 const PANES = [["plan", "📚 플래너"], ["mission", "🎯 미션"], ["stamp", "💌 출석"], ["shop", "🛍️ 상점"]];
 function render() {
-  const el = $("view-olymp");
+  const el = $("view-event");
   if (!el) return;
   if (!pane) pane = status() === "after" ? (shopOpen() ? "shop" : "stamp") : "plan";
   const rc = readyCount();
@@ -390,7 +390,11 @@ function render() {
   el.querySelectorAll("[data-bpp]").forEach((b) => (b.onclick = () => { pane = b.dataset.bpp; TS.sfx("click"); render(); }));
   ({ plan: panePlan, mission: paneMission, stamp: paneStamp, shop: paneShop }[pane] || panePlan)();
 }
-TS.views.olymp = render;
+// 이벤트 탭을 같이 씀: 기말고사 이벤트가 끝났으면 이 이벤트가 이벤트 탭을 차지
+const finalOn = () => window.GameEvent && window.GameEvent.status() !== "none";
+const finalRender = TS.views.event;
+TS.views.event = () => (finalOn() && finalRender ? finalRender() : render());
+TS.views.olymp = () => TS.go("event");
 
 /* 📚 플래너 */
 let openSet = null, openUnits = {}, showAll = false;
@@ -647,14 +651,7 @@ function buy(it) {
 
 /* ───── 탭 · 로비 배너 · 시작 화면 ───── */
 function mountUI() {
-  if ($("tab-olymp")) return;
-  const tab = document.createElement("button");
-  tab.dataset.view = "olymp"; tab.id = "tab-olymp"; tab.className = "tab-olymp hidden";
-  tab.innerHTML = '<i>🧬</i><span>올림피아드</span><em class="dot hidden" id="dot-olymp"></em>';
-  const after = $("tab-event") || document.querySelector('#tabs [data-view="lobby"]');
-  if (after) after.after(tab);
-  const sec = document.createElement("section"); sec.className = "view"; sec.id = "view-olymp";
-  const evView = $("view-event"); if (evView) evView.after(sec);
+  if ($("olymp-banner")) return;
   const bn = document.createElement("div"); bn.className = "ev-banner bio hidden"; bn.id = "olymp-banner";
   const evb = $("event-banner"); if (evb) evb.after(bn);
 }
@@ -672,12 +669,16 @@ function renderBanner() {
   el.innerHTML = `<div class="evb-text"><span class="ev-tag">${st === "after" ? "종료" : ph === "camp" ? "🏕 캠프 중" : ph === "exam" ? "🔥 시험 날" : "진행 중"}</span>
       <b>🧬 ${esc(BIO.title)}</b><small>${line}</small></div>
     <span class="ev-coin">${BIO.coin.icon} <b>${e.charm}</b></span>
-    <button class="btn mint" data-go="olymp">${rc ? `🎁 보상 ${rc}개` : "플래너 열기"}</button>`;
+    <button class="btn mint" data-go="event">${rc ? `🎁 보상 ${rc}개` : "플래너 열기"}</button>`;
 }
 TS.on("refresh", () => {
   mountUI();
-  const st = status(), tab = $("tab-olymp");
-  if (tab) { tab.classList.toggle("hidden", st === "none"); const d = $("dot-olymp"); if (d) d.classList.toggle("hidden", !readyCount()); }
+  const st = status(), tab = $("tab-event");
+  if (tab && st !== "none" && !finalOn()) {
+    tab.classList.remove("hidden");
+    const d = $("dot-event"); if (d) d.classList.toggle("hidden", !readyCount());
+    tab.classList.add("tab-bio"); const ic = tab.querySelector("i"); if (ic) ic.textContent = "🧬";
+  }
   if (TS.view === "lobby") renderBanner();
 });
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountUI); else mountUI();

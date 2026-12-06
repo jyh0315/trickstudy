@@ -2926,10 +2926,10 @@ body:has(.modal-back) .tk-card { opacity: 0; pointer-events: none; transition: o
 .ttl-scene.go .ttl-go, .ttl-scene.bye .ttl-go { display: none; }
 
 /* ═════ 🧬 생명 올림피아드 정복 캠프 ═════ */
-.tabs .tab-olymp { background: linear-gradient(180deg, #c9f5dc, #7fd8a8); }
-.tabs .tab-olymp.on { background: linear-gradient(180deg, #fff1a8, var(--yellow)); }
-.nb .tabs .tab-olymp { background: linear-gradient(180deg, #c9f5dc, #7fd8a8); }
-.nb .tabs .tab-olymp.on { background: linear-gradient(180deg, #fff1a8, var(--yellow)); }
+.tabs .tab-bio { background: linear-gradient(180deg, #c9f5dc, #7fd8a8); }
+.tabs .tab-bio.on { background: linear-gradient(180deg, #fff1a8, var(--yellow)); }
+.nb .tabs .tab-bio { background: linear-gradient(180deg, #c9f5dc, #7fd8a8); }
+.nb .tabs .tab-bio.on { background: linear-gradient(180deg, #fff1a8, var(--yellow)); }
 .ev-banner.bio { background: radial-gradient(circle at 92% 20%, rgba(255,255,255,.5) 0 14px, transparent 15px), repeating-linear-gradient(0deg, transparent 0 22px, rgba(255,255,255,.3) 22px 23px), linear-gradient(120deg, #6fd3a0, #2e9e6a 55%, #3aa6c9); }
 .ev-banner.bio::after { content: "🧬"; }
 .bio-hero { background: repeating-linear-gradient(0deg, transparent 0 30px, rgba(46,158,106,.16) 30px 31px), linear-gradient(90deg, transparent 54px, rgba(46,158,106,.35) 54px 56px, transparent 56px), linear-gradient(135deg, #f1fff6, #e2f6ff); }

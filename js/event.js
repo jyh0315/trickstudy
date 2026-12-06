@@ -121,7 +121,7 @@ function status() {
   if (t < addDays(EV.start, -EV.previewDays)) return "none";
   if (t < EV.start) return "pre";
   if (t <= EV.end) return "on";
-  if (t <= addDays(EV.end, EV.afterDays)) return "after";
+  if (t <= addDays(EV.end, EV.shopDays)) return "after"; // 상점이 닫히면 이벤트 탭·배너도 바로 정리
   return "none";
 }
 const isOn = () => status() === "on";
