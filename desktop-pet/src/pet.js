@@ -3,7 +3,7 @@
 "use strict";
 const api = window.petAPI;
 const $ = (id) => document.getElementById(id);
-const stage = $("stage"), fb = $("fallback"), bubble = $("bubble"), badge = $("badge"), tag = $("tag");
+const stage = $("stage"), fb = $("fallback"), bubble = $("bubble"), tag = $("tag");
 const HOSTS = [
   (d, f) => "https://jyh0315.github.io/trickstudy-assets/l2d/" + d.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "") + "/" + f,
   (d, f) => "https://lootandwaifus.com/l2d/trickcal/" + encodeURIComponent(d) + "/" + encodeURIComponent(f),
@@ -91,15 +91,32 @@ function load() {
         p.animationState.setAnimation(0, idles[0] || anims[0], true);
         p.animationState.apply(p.skeleton); p.skeleton.updateWorldTransform();
         // 발(0)부터 머리 위까지, 모든 사도 비슷한 크기로 · 위쪽은 말풍선 자리
-        const off = new spine.Vector2(), size = new spine.Vector2();
-        p.skeleton.getBounds(off, size);
+        // 기본 동작 한 바퀴 동안 머리카락·꼬리가 흔들리는 범위까지 합쳐서 잼
+        const off = new spine.Vector2(), size = new spine.Vector2(), bb = [Infinity, Infinity, -Infinity, -Infinity];
+        const cur = p.animationState.getCurrent(0), dur = (cur && cur.animation.duration) || 0;
+        for (let k = 0; k <= 8; k++) {
+          if (cur && dur) { cur.trackTime = (dur * k) / 8; p.animationState.apply(p.skeleton); p.skeleton.updateWorldTransform(); }
+          p.skeleton.getBounds(off, size);
+          if (!Number.isFinite(off.x) || !(size.y > 0)) continue;
+          bb[0] = Math.min(bb[0], off.x); bb[1] = Math.min(bb[1], off.y); bb[2] = Math.max(bb[2], off.x + size.x); bb[3] = Math.max(bb[3], off.y + size.y);
+          if (!dur) break;
+        }
+        if (cur) { cur.trackTime = 0; p.animationState.apply(p.skeleton); p.skeleton.updateWorldTransform(); }
+        off.set(bb[0], bb[1]); size.set(bb[2] - bb[0], bb[3] - bb[1]);
         const ok = Number.isFinite(off.y) && size.y > 0 && size.y < 5000;
-        const top = ok ? Math.min(Math.max(off.y + size.y + 20, 650), 1000) : 820;
-        const H = top + 230, W = H * (innerWidth / Math.max(1, innerHeight));
+        // 큰 사도는 상한 없이 화면에 맞게 줄이고, 옆으로 넓은 사도(날개·꼬리)도 안 잘리게
+        const top = ok ? Math.max(off.y + size.y, 650) * 1.05 + 20 : 820;
+        const asp = innerWidth / Math.max(1, innerHeight);
+        const half = ok ? Math.max(Math.abs(off.x), Math.abs(off.x + size.x)) * 1.06 + 10 : 0;
+        let H = top + 230; if (half * 2 > H * asp) H = (half * 2) / asp;
+        const W = H * asp;
         Object.assign(p.config.viewport, { x: -W / 2, y: -14, width: W, height: H });
         p.setViewport(p.animationState.getCurrent(0).animation.name);
         p.skeleton.scaleX = -dir; // 사도 그림은 원래 왼쪽을 봄
         setupLook(p);
+        cheek = cheekPull(p);
+        p.fitZoom = 1; [900, 2500, 5000].forEach((ms) => setTimeout(() => fitCheck(p), ms));
+        p.fitT = setInterval(() => (p === player ? fitCheck(p) : clearInterval(p.fitT)), 1500); // 다른 동작(포즈)에서 삐져나와도 맞춤
         if (p.paused) p.play();
         onReady();
       },
@@ -107,6 +124,25 @@ function load() {
     });
   };
   tryHost();
+}
+/* 그려진 그림이 창 가장자리(왼·오른·위)에 닿으면 조금씩 멀리서 보도록 */
+const fitPx = { buf: null };
+function fitCheck(p) {
+  if (!p || p !== player || useFallback) return;
+  try {
+    const gl = p.context.gl, c = p.canvas, W = c.width, H = c.height;
+    if (!fitPx.buf || fitPx.buf.length !== W * H * 4) fitPx.buf = new Uint8Array(W * H * 4);
+    const px = fitPx.buf; gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const a = (x, y) => px[(y * W + x) * 4 + 3] > 30;
+    let hit = false;
+    for (let y = 0; y < H && !hit; y++) hit = a(0, y) || a(1, y) || a(W - 1, y) || a(W - 2, y);
+    for (let x = 0; x < W && !hit; x++) hit = a(x, H - 1) || a(x, H - 2);
+    if (!hit || p.fitZoom > 1.8) return;
+    const v = p.config.viewport, k = 1.12; p.fitZoom *= k;
+    Object.assign(v, { x: v.x * k, width: v.width * k, height: v.height * k });
+    p.setViewport(p.animationState.getCurrent(0).animation.name);
+    setTimeout(() => fitCheck(p), 400);
+  } catch (e) { /* 무시 */ }
 }
 function onReady() {
   if (ready) return;
@@ -222,7 +258,7 @@ const EVENTS = {
   chat: () => {
     if (talking()) return;
     const t = Math.random() < 0.35 && timeKind();
-    if (!t && Math.random() < 0.3) { react(rand(["proud", "happy", "think", "dance", "eat"])); return; } // 말 없이 포즈만
+    if (!t && Math.random() < 0.3) { react(rand(["proud", "happy", "think", "talk"])); return; } // 말 없이 포즈만
     const k = t || "chat"; say(L(k));
     if (k === "late" || k === "night") { react("sleep"); setTimeout(() => !sleeping && backToIdle(), 3500); busy(3500); }
     else react(k === "lunch" ? "eat" : rand(["happy", "think", "talk", "happy"]));
@@ -231,23 +267,22 @@ const EVENTS = {
   wake: (m) => wakeUp(m.talk),
   back: () => { wakeUp(); say(L("back")); react("happy"); fx("❗"); },
   resume: () => { wakeUp(); say(L("resume")); react("happy"); },
-  land: (m) => { if (m.h > 170) { say(L("dropHi")); react("dizzy"); fx("💫"); } else if (m.h > 40) { say(L("dropLo")); react("happy"); } },
+  land: (m) => {
+    if (m.h > 170) { say(L("dropHi")); react("dizzy"); fx("💫"); }
+    else if (m.plat && Math.random() < 0.5) { say(L("onWindow")); react("proud"); }
+    else if (m.h > 40) { say(L("dropLo")); react("happy"); }
+  },
   bonk: () => { say(L("bonk"), 1600); react("surprise"); fx("💥"); },
   throw: () => { say(L("throw"), 1800); react("surprise"); },
   chime: (m) => { const h = m.h, t = h < 5 || h >= 23 ? "late" : null; say(t ? L(t) : L("chime", { h: h % 12 || 12 })); react(t ? "sleep" : "happy"); if (t) setTimeout(() => !sleeping && backToIdle(), 3000); fx("🔔"); },
   batteryLow: (m) => { say(L("batteryLow", { b: m.b }), 5000); react("surprise"); fx("🔋"); },
   batteryCrit: (m) => { say(L("batteryCrit", { b: m.b }), 6000); react("dizzy"); fx("🪫", 2); },
   charge: () => { if (talking()) return; say(L("charge")); react("happy"); fx("⚡"); },
-  snack: () => { wakeUp(); say(L("snack"), 2200); react("surprise"); },
-  eat: () => { say(L("eat")); react("eat"); fx("💗", 3); setTimeout(() => react("happy"), 1400); },
   chaseStart: () => { wakeUp(); say(L("chaseStart")); react("happy"); },
   caught: () => { say(L("caught")); react("proud"); fx("⭐", 3); },
   chaseEnd: () => { say(L("chaseEnd")); react("dizzy"); fx("💦"); },
-  focusStart: (m) => { wakeUp(); say(L("focusStart", { m: m.m })); react("proud"); fx("🔥"); },
-  focusMid: () => { say(L("focusMid")); react("happy"); },
-  focusDone: (m) => { say(L("focusDone", { m: m.m }), 5000); react("dance"); fx("🎉", 4); },
-  breakStart: (m) => { say(L("breakStart", { m: m.m })); react("happy"); fx("☕"); },
-  breakEnd: () => { say(L("breakEnd")); react("proud"); },
+  jump: () => { wakeUp(); if (Math.random() < 0.6) say(L("climb"), 1500); react("happy"); },
+  hop: () => { if (Math.random() < 0.6) say(L("hopDown"), 1500); react("surprise"); },
   appear: () => { say(L("appear")); react("happy"); },
   partner: () => { say(L("partner"), 4000); react("happy"); fx("💗", 3); },
   welcome: () => { say(L("welcome")); react("happy"); },
@@ -258,18 +293,12 @@ function wakeUp(talk) {
   if (talk) { say(L("wake")); react("surprise"); }
 }
 api.on((m) => {
-  if (!ready && !m.init) { if (m.timer !== undefined || m.cfg) { /* 준비 전 신호는 아래에서 처리 */ } }
   if (m.dir) setDir(m.dir);
   if ("look" in m) setLook(m.look);
   if (m.cfg) Object.assign(cfg, m.cfg);
   if (typeof m.aff === "number") setAff(m.aff);
   if (m.say) { say(m.say, m.ms); if (m.react) react(m.react); }
   if (m.act === "pat") { wakeUp(); react("pat"); touchSay("pat"); fx("💗", 2); gain(2); }
-  if (m.act === "dance") { wakeUp(); react("dance"); say(L("dance")); fx("♪", 3); }
-  if ("timer" in m) {
-    if (!m.timer) badge.classList.remove("on");
-    else { const s = Math.ceil(m.timer.left / 1000); badge.textContent = `${m.timer.kind === "focus" ? "🔥" : "☕"} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; badge.classList.toggle("break", m.timer.kind !== "focus"); badge.classList.add("on"); }
-  }
   if (m.event && EVENTS[m.event]) { if (!ready) setTimeout(() => EVENTS[m.event](m), 3000); else EVENTS[m.event](m); }
 });
 
@@ -326,7 +355,73 @@ function hoverStart() {
   }, 900);
 }
 
-/* 누르기 = 콕(머리는 꿀밤, 몸은 볼 당기기 · 연타하면 화냄) · 끌기 = 옮기기/던지기 · 꾹 = 쓰다듬기(오래 누르면 잠듦) · 휠 = 간지럼 · 두 번 = 점프 */
+/* ───── 볼 당기기: 볼 뼈를 진짜로 끌어서 늘림 (사이트 live.js 와 같은 방식) ───── */
+let cheek = null;
+function cheekPull(p) {
+  const sk = p.skeleton;
+  const ball = sk.findBone("Character_Ball_Move");
+  const sides = sk.bones.filter((b) => /^(S\d+_)?(F_)?Ball_[LR]$/.test(b.data.name));
+  const bones = [ball, ...sides].filter(Boolean);
+  if (!bones.length || !anims.includes("Touch_Idle")) return null;
+  const pull = { bone: null, wx: 0, wy: 0, start: null, on: false };
+  const orig = sk.updateWorldTransform.bind(sk);
+  sk.updateWorldTransform = (...a) => {
+    if (pull.on) for (const sl of sk.slots) if (sl.attachment && /glow|shy|blush/i.test(sl.attachment.name)) sl.attachment = null;
+    orig(...a);
+    if (!pull.bone || (!pull.wx && !pull.wy)) return;
+    const par = pull.bone.parent; if (!par) return;
+    const o = { x: par.worldX, y: par.worldY }, t = { x: par.worldX + pull.wx, y: par.worldY + pull.wy };
+    par.worldToLocal(o); par.worldToLocal(t);
+    const dx = t.x - o.x, dy = t.y - o.y;
+    pull.bone.x += dx; pull.bone.y += dy;
+    orig(...a);
+    pull.bone.x -= dx; pull.bone.y -= dy;
+  };
+  const toWorld = (cx, cy) => {
+    const r = p.canvas.getBoundingClientRect();
+    const v = p.sceneRenderer.camera.screenToWorld(new spine.Vector3(cx - r.left, cy - r.top, 0), r.width, r.height);
+    return { x: v.x, y: v.y };
+  };
+  const nearest = (w) => bones.reduce((a, b) => (Math.hypot(b.worldX - w.x, b.worldY - w.y) < Math.hypot(a.worldX - w.x, a.worldY - w.y) ? b : a));
+  let springT = 0, offT = 0;
+  return {
+    near(cx, cy) { // 누른 곳 ↔ 가장 가까운 볼 뼈 (창 px)
+      const w = toWorld(cx, cy), b = nearest(w), r = p.canvas.getBoundingClientRect();
+      return Math.hypot(b.worldX - w.x, b.worldY - w.y) * (r.width / p.config.viewport.width);
+    },
+    grab(cx, cy) {
+      cancelAnimationFrame(springT); clearTimeout(offT);
+      const w = toWorld(cx, cy);
+      pull.bone = nearest(w); pull.start = w; pull.wx = pull.wy = 0; pull.on = true;
+      p.animationState.setAnimation(0, "Touch_Idle", true);
+    },
+    move(cx, cy) {
+      const w = toWorld(cx, cy);
+      let dx = w.x - pull.start.x, dy = w.y - pull.start.y;
+      const len = Math.hypot(dx, dy), max = 85; // 끝으로 갈수록 뻣뻣하게
+      if (len > 0) { const k = (max * Math.tanh(len / (max * 1.6))) / len; dx *= k; dy *= k; }
+      pull.wx = dx; pull.wy = dy;
+      return len;
+    },
+    release(cb) {
+      const x0 = pull.wx, y0 = pull.wy, t0 = performance.now();
+      const step = (now) => {
+        const t = (now - t0) / 1000, a = Math.exp(-6 * t) * Math.cos(22 * t);
+        pull.wx = x0 * a; pull.wy = y0 * a;
+        if (t < 0.7) { springT = requestAnimationFrame(step); return; }
+        pull.wx = pull.wy = 0;
+        if (anims.includes("Touch_End")) p.animationState.setAnimation(0, "Touch_End", false);
+        p.animationState.addAnimation(0, rand(idles.length ? idles : [anims[0]]), true, 0);
+        offT = setTimeout(() => (pull.on = false), 3000);
+        cb && cb();
+      };
+      springT = requestAnimationFrame(step);
+    },
+    get amount() { return Math.hypot(pull.wx, pull.wy); },
+  };
+}
+
+/* 볼 근처 누르고 끌기 = 볼 당기기 · 누르기 = 콕(머리는 꿀밤 · 연타하면 화냄) · 끌기 = 옮기기/던지기 · 꾹 = 쓰다듬기(오래 누르면 잠듦) · 휠 = 간지럼 · 두 번 = 점프 */
 let down = null, moved = false, longT = 0, sleepT = 0, clicks = [], sulkUntil = 0, sulkHits = 0, grabT = 0;
 const zone = (e) => { const v = e.clientY / innerHeight; return v < 0.52 ? "head" : v > 0.88 ? "feet" : "body"; };
 stage.addEventListener("pointerdown", (e) => {
@@ -337,6 +432,9 @@ stage.addEventListener("pointerdown", (e) => {
   if (bubble.classList.contains("tip")) { bubble.classList.remove("on"); bubble.className = ""; }
   if (sleeping) { wakeUp(true); api.send({ wake: true }); down.done = true; return; }
   if (Date.now() < sulkUntil) return;
+  // 볼 근처를 누르면 → 사도 전체를 잡는 대신 볼을 잡음 (끌면 볼이 늘어남)
+  const rr = Math.max(26, innerWidth * 0.13);
+  if (cheek && !useFallback && cheek.near(e.clientX, e.clientY) < rr) { down.cheek = true; document.body.classList.add("grab"); cheek.grab(e.clientX, e.clientY); busy(60000); return; }
   longT = setTimeout(() => {
     if (moved || !down) return;
     react("pat", true); touchSay("pat"); down.pat = true; fx("💗", 2); gain(2); busy(4000);
@@ -345,6 +443,7 @@ stage.addEventListener("pointerdown", (e) => {
 });
 stage.addEventListener("pointermove", (e) => {
   if (!down) return;
+  if (down.cheek) { const len = cheek.move(e.clientX, e.clientY); if (len > 8 && !down.stretched) { down.stretched = true; fx(rand(["💢", "❗", "💦"])); } return; }
   const dx = e.screenX - down.x, dy = e.screenY - down.y;
   if (!moved && Math.hypot(dx, dy) < 5) return;
   if (!moved) {
@@ -372,13 +471,20 @@ function poke(where) {
   if (where === "feet") { say(L("tickle")); react("tickle"); return; }
   const r = Math.random();
   if (r < 0.1) { const t = timeKind(); if (t) { say(L(t)); react(t === "lunch" ? "eat" : "happy"); return; } }
-  if (r < 0.16) { say(L("dance")); react("dance"); fx("♪", 2); return; }
-  react("touch"); touchSay("pull");
+  react("touch"); say(L("tap"));
 }
 const up = (e) => {
   if (!down) return;
   clearTimeout(longT); clearTimeout(sleepT); clearInterval(grabT);
   document.body.classList.remove("grab");
+  if (down.cheek) {
+    const far = down.stretched; down = null;
+    cheek.release(() => busy(2500));
+    if (Date.now() < sulkUntil) { say(L("sulkyHit"), 1500); }
+    else { touchSay("pull"); gain(far ? 2 : 1); if (far) fx("💗"); }
+    setTimeout(() => setHot(hitAt(e.clientX, e.clientY)), 50);
+    return;
+  }
   if (moved) { api.send({ drop: true }); backToIdle(); }
   else if (down.pat) { if (!sleeping) backToIdle(); }
   else if (!down.done) poke(down.zone);

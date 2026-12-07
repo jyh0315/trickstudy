@@ -19,9 +19,6 @@
   #bubble.on { opacity: 1; transform: translateX(-50%) scale(1); }
   #bubble.tip { background: #e9f6ff; border-color: #2c5a7a; color: #1d3c52; font-size: calc(var(--fs) - 1px); text-align: left; }
   #bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: inherit; border: inherit; border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
-  #badge { position: absolute; right: 2px; top: 30%; padding: 2px 7px; border: 2px solid #3b2a20; border-radius: 99px; background: #ffe08a; color: #3b2a20; font-size: calc(var(--fs) - 1px); display: none; z-index: 4; pointer-events: none; }
-  #badge.break { background: #c9f0d8; }
-  #badge.on { display: block; }
   #tag { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 1px 8px; border-radius: 99px; background: rgba(59,42,32,.82); color: #fff8e6; font-size: calc(var(--fs) - 2px); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
   body.hot #tag { opacity: 1; }
   .fx { position: absolute; pointer-events: none; font-size: calc(var(--fs) * 1.6); animation: fxUp 1.6s ease-out forwards; z-index: 3; text-shadow: 0 1px 0 #fff; }
@@ -34,7 +31,6 @@
 <div id="stage"></div>
 <img id="fallback" alt="">
 <div id="bubble"></div>
-<div id="badge"></div>
 <div id="tag"></div>
 <script src="lib/spine-player.min.js"></script>
 <script src="data/sado-data.js"></script>

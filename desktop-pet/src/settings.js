@@ -40,17 +40,10 @@ function renderOpts() {
   $("displaySel").innerHTML = `<option value="primary">주 화면</option>` + cfg.displays.map((d) => `<option value="${d.id}">${esc(d.label)}</option>`).join("");
   $("displaySel").value = cfg.displays.some((d) => d.id === String(cfg.display)) ? String(cfg.display) : "primary";
   $("hk").textContent = cfg.platform === "darwin" ? "⌘+⌥+P" : "Ctrl+Alt+P";
-  const f = cfg.focus, t = todayMin(f);
-  $("stToday").textContent = `${t}분`;
-  $("stTotal").textContent = f.total >= 60 ? `${Math.floor(f.total / 60)}시간 ${f.total % 60}분` : `${f.total}분`;
-  $("stSess").textContent = `${f.sessions}번`;
-  const fn = cfg.focusNow;
-  $("focusBtns").innerHTML = fn ? `<button class="btn" data-stop="1">⏹ 그만하기</button>` : [25, 50, 90].map((m) => `<button class="btn pink" data-focus="${m}">🔥 ${m}분</button>`).join("") + `<button class="btn" data-focus="5" data-kind="break">☕ 5분 쉬기</button>`;
-  $("focusNow").textContent = fn ? `${fn.kind === "focus" ? "🔥 집중" : "☕ 휴식"} 중 · ${Math.ceil(fn.left / 60000)}분 남음 (대표 사도 머리 옆에 시간이 보여요)` : "누르면 대표 사도가 옆에서 시간을 재고 응원해 줘요. 끝나면 알림이 와요.";
   $("ver").textContent = `버전 ${cfg.version}`;
   $("rowShortcut").hidden = cfg.platform !== "win32";
+  $("rowClimb").hidden = cfg.platform === "linux";
 }
-function todayMin(f) { const d = new Date(); return f.day === `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` ? f.min : 0; }
 function render() { renderSlots(); renderGrid(); renderOpts(); }
 
 /* 입력 */
@@ -79,8 +72,6 @@ document.addEventListener("click", (e) => {
   const sb = e.target.closest(".seg[data-k] button");
   if (sb) { const s = sb.parentElement; api.setCfg({ [s.dataset.k]: s.dataset.num ? +sb.dataset.v : sb.dataset.v }); }
   const c = e.target.closest("[data-cmd]"); if (c) api.cmd({ [c.dataset.cmd]: true });
-  const f = e.target.closest("[data-focus]"); if (f) api.cmd({ focus: +f.dataset.focus, kind: f.dataset.kind || "focus" });
-  if (e.target.closest("[data-stop]")) api.cmd({ stopFocus: true });
   const t = e.target.closest("#tabs [data-t]"); if (t) showTab(t.dataset.t);
 });
 document.addEventListener("change", (e) => {

@@ -45,9 +45,6 @@
   .btn:active { transform: translateY(2px); box-shadow: none; }
   .btn.pink { background: #ffc4d4; } .btn.yellow { background: var(--yellow); } .btn.mint { background: var(--mint); }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-  .stat { display: flex; gap: 14px; flex-wrap: wrap; }
-  .stat div { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; }
-  .stat b { font-size: 20px; display: block; }
   .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .tabs button { font: inherit; border: 2px solid var(--ink); background: #fff; border-radius: 99px; padding: 3px 12px; cursor: pointer; }
   .tabs button.on { background: var(--yellow); }
@@ -66,17 +63,9 @@
   </div>
   <div class="card">
     <div class="btns">
-      <button class="btn yellow" data-cmd="snack">🍪 간식 주기</button>
       <button class="btn mint" data-cmd="chase">🏃 잡기 놀이</button>
     </div>
-    <h2>⏱ 집중 타이머</h2>
-    <div class="btns" id="focusBtns"></div>
-    <p class="hint" id="focusNow"></p>
-    <div class="stat" style="margin-top:8px">
-      <div>오늘<b id="stToday">0분</b></div>
-      <div>누적<b id="stTotal">0분</b></div>
-      <div>완료<b id="stSess">0번</b></div>
-    </div>
+    <p class="hint">사도를 쫓아가서 잡아 보세요! 잡으면 호감도가 올라요.</p>
   </div>
 </aside>
 <main>
@@ -97,6 +86,7 @@
       <h2 style="margin-top:0">🚶 움직임</h2>
       <div class="row">크기 <span class="seg" data-k="size"><button data-v="s">작게</button><button data-v="m">보통</button><button data-v="l">크게</button><button data-v="xl">아주 크게</button></span></div>
       <div class="row">돌아다니기 <input type="checkbox" data-k="walk"></div>
+      <div class="row" id="rowClimb">다른 창 위에 올라가기 <input type="checkbox" data-k="climb"></div>
       <div class="row">걷는 속도 <span class="seg" data-k="speed" data-num="1"><button data-v="0.6">느리게</button><button data-v="1">보통</button><button data-v="1.6">빠르게</button></span></div>
       <div class="row">보여 줄 화면 <select data-k="display" id="displaySel"></select></div>
     </div>
@@ -122,16 +112,18 @@
     <div class="card">
       <h2 style="margin-top:0">🖱️ 사도랑 놀기</h2>
       <ul>
-        <li><b>누르기</b> — 몸은 볼 당기기, 머리는 꿀밤, 발은 간지럼. 너무 자주 누르면 화내고 삐져요 (몇 번 더 눌러 주면 풀려요).</li>
+        <li><b>볼 잡고 끌기</b> — 볼이 쭉 늘어나요! 놓으면 띠용 돌아와요.</li>
+        <li><b>누르기</b> — 몸은 콕, 머리는 꿀밤, 발은 간지럼. 너무 자주 누르면 화내고 삐져요 (몇 번 더 눌러 주면 풀려요).</li>
         <li><b>꾹 누르기</b> — 쓰다듬기. 계속 누르고 있으면 스르르 잠들어요.</li>
         <li><b>끌기</b> — 들어서 옮겨요. 휙 던지면 날아가서 벽에 튕기고 떨어져요.</li>
         <li><b>두 번 누르기</b> — 점프! · <b>마우스 휠</b> — 간지럼</li>
-        <li><b>오른쪽 클릭</b> — 메뉴 (간식, 춤, 잡기 놀이, 재우기, 집중 타이머, 크기, 숨기기…)</li>
+        <li><b>오른쪽 클릭</b> — 메뉴 (쓰다듬기, 잡기 놀이, 재우기, 친구 부르기, 크기, 숨기기…)</li>
         <li>사도는 그림이 있는 곳만 눌려요. 빈 곳은 뒤에 있는 창이 그대로 눌려요.</li>
       </ul>
       <h2>✨ 알아서 하는 것</h2>
       <ul>
         <li>바탕화면 아래(작업 표시줄 위)를 돌아다니고, 마우스를 쳐다봐요.</li>
+        <li>열려 있는 <b>다른 창 위로 폴짝 올라가서</b> 걸어 다녀요. 창을 옮기면 같이 따라가고, 창을 닫거나 최대화하면 떨어져요. 끌어서 창 위에 떨어뜨려도 올라서요.</li>
         <li>아침·점심·저녁·밤에 맞는 말, 정각 알림, 늦은 밤엔 자라고 잔소리해요.</li>
         <li>컴퓨터를 한동안 안 쓰면 잠들고, 돌아오면 반겨 줘요. 노트북 배터리가 없으면 알려 줘요.</li>
         <li>친구를 부르면 서로 만났을 때 인사하고, 게임 속 교단 대화를 나눠요.</li>
