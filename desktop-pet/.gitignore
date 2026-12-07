@@ -1,0 +1,11 @@
+node_modules/
+out/
+cache/
+src/data/chibi/
+src/data/voice/
+src/data/sado-voice.js
+src/data/sado-touch.js
+src/data/voice-text.js
+src/data/sado-data.js
+src/lib/spine-player.*
+src/lib/SPINE-LICENSE.txt

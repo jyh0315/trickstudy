@@ -1,0 +1,9 @@
+{
+  "name": "trickstudy-pet-builder",
+  "private": true,
+  "description": "트릭스터디 펫(데스크톱) 빌드 도구 — node build.js",
+  "devDependencies": {
+    "pe-library": "^2.0.3",
+    "resedit": "^3.1.1"
+  }
+}

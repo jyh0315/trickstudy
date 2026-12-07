@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https: data: blob:; font-src 'self'">
+<link rel="stylesheet" href="lib/spine-player.css">
+<style>
+  @font-face { font-family: "Jua"; src: url("lib/Jua.ttf"); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  body { font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; --fs: 12px; }
+  #stage { position: absolute; inset: 0; }
+  #stage > div { position: absolute; inset: 0; }
+  body.grab #stage { cursor: grabbing; }
+  body.hot #stage { cursor: grab; }
+  #fallback { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 70%; display: none; pointer-events: none; }
+  #bubble { position: absolute; left: 50%; top: 3px; transform: translateX(-50%) scale(.85); max-width: 94%; width: max-content; box-sizing: border-box; padding: 4px 9px 5px;
+    border: 2px solid #3b2a20; border-radius: 12px; background: #fff8e6; color: #3b2a20; font-size: var(--fs); line-height: 1.35; text-align: center;
+    opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; word-break: keep-all; overflow-wrap: anywhere; box-shadow: 0 2px 0 rgba(59,42,32,.25); z-index: 5; }
+  #bubble.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #bubble.tip { background: #e9f6ff; border-color: #2c5a7a; color: #1d3c52; font-size: calc(var(--fs) - 1px); text-align: left; }
+  #bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: inherit; border: inherit; border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
+  #badge { position: absolute; right: 2px; top: 30%; padding: 2px 7px; border: 2px solid #3b2a20; border-radius: 99px; background: #ffe08a; color: #3b2a20; font-size: calc(var(--fs) - 1px); display: none; z-index: 4; pointer-events: none; }
+  #badge.break { background: #c9f0d8; }
+  #badge.on { display: block; }
+  #tag { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 1px 8px; border-radius: 99px; background: rgba(59,42,32,.82); color: #fff8e6; font-size: calc(var(--fs) - 2px); white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
+  body.hot #tag { opacity: 1; }
+  .fx { position: absolute; pointer-events: none; font-size: calc(var(--fs) * 1.6); animation: fxUp 1.6s ease-out forwards; z-index: 3; text-shadow: 0 1px 0 #fff; }
+  @keyframes fxUp { 0% { opacity: 0; transform: translate(0, 10px) scale(.6); } 15% { opacity: 1; transform: translate(0, 0) scale(1.1); } 100% { opacity: 0; transform: translate(var(--dx, 0), -46px) scale(1); } }
+  .zz { position: absolute; pointer-events: none; font-size: calc(var(--fs) * 1.3); color: #5a6fb0; animation: zz 2.6s ease-in-out infinite; z-index: 3; font-weight: bold; }
+  @keyframes zz { 0% { opacity: 0; transform: translate(0, 0) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(22px, -40px) scale(1.2); } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<img id="fallback" alt="">
+<div id="bubble"></div>
+<div id="badge"></div>
+<div id="tag"></div>
+<script src="lib/spine-player.min.js"></script>
+<script src="data/sado-data.js"></script>
+<script src="data/sado-voice.js"></script>
+<script src="data/sado-touch.js"></script>
+<script src="data/voice-text.js"></script>
+<script src="data/lines.js"></script>
+<script src="pet.js"></script>
+</body>
+</html>

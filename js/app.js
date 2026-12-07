@@ -1226,6 +1226,12 @@ $("s-notify").onchange = (e) => {
     Notification.requestPermission().then((p) => { if (p !== "granted") toast("브라우저에서 알림이 차단돼 있어요"); });
   }
 };
+// 바탕화면 펫(PC 앱)으로 대표 사도 보내기 — 앱이 trickpet:// 주소를 받음
+$("s-deskpet").onclick = () => {
+  const id = state.partner, sk = window.Live ? window.Live.curSkin(id) : 0, aff = (state.aff && state.aff[id]) || 0;
+  location.href = `trickpet://set?id=${encodeURIComponent(id)}&skin=${sk}&aff=${Math.round(aff)}`;
+  toast("바탕화면 펫으로 보냈어요! (앱이 안 켜져 있으면 아무 일도 안 일어나요)");
+};
 $("s-export").onclick = () => {
   const blob = new Blob([JSON.stringify(state, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
