@@ -1,6 +1,6 @@
 {
  "about": "트릭컬 RE:VIVE 팬 제작 학습 사이트 '트릭스터디'에 모아 둔 그림·움직이는 사도·소리 목록. 원저작권은 에피드게임즈. 개인·팬 용도로만 (재배포·판매 금지).",
- "generated": "2026-11-25",
+ "generated": "2026-12-09",
  "base": {
   "site": "https://jyh0315.github.io/trickstudy/assets/",
   "spine": "https://jyh0315.github.io/trickstudy-assets/l2d/",
@@ -4324,6 +4324,11 @@
      "skin": "Skin 3",
      "skel": "https://jyh0315.github.io/trickstudy-assets/l2d/Renewa/RenewaAwakenSkin2.skel.asset",
      "atlas": "https://jyh0315.github.io/trickstudy-assets/l2d/Renewa/RenewaAwakenSkin2.atlas.asset"
+    },
+    {
+     "skin": "Skin 4",
+     "skel": "https://jyh0315.github.io/trickstudy-assets/l2d/Renewa/RenewaAwakenSkin3.skel.asset",
+     "atlas": "https://jyh0315.github.io/trickstudy-assets/l2d/Renewa/RenewaAwakenSkin3.atlas.asset"
     }
    ]
   },
@@ -4348,6 +4353,30 @@
      "skin": "Skin 1",
      "skel": "https://jyh0315.github.io/trickstudy-assets/l2d/Iris/IrisSkin1.skel.asset",
      "atlas": "https://jyh0315.github.io/trickstudy-assets/l2d/Iris/IrisSkin1.atlas.asset"
+    }
+   ]
+  },
+  {
+   "id": "murphy",
+   "name": "머피",
+   "en": "Murphy",
+   "rarity": 3,
+   "rarity_name": "전설",
+   "personality": "우울",
+   "speech": null,
+   "chibi": "https://jyh0315.github.io/trickstudy/assets/chibi/murphy.webp",
+   "emotes": [],
+   "voice": [],
+   "spine": [
+    {
+     "skin": "Base",
+     "skel": "https://jyh0315.github.io/trickstudy-assets/l2d/Murphy/Murphy.skel.asset",
+     "atlas": "https://jyh0315.github.io/trickstudy-assets/l2d/Murphy/Murphy.atlas.asset"
+    },
+    {
+     "skin": "Skin 1",
+     "skel": "https://jyh0315.github.io/trickstudy-assets/l2d/Murphy/MurphySkin1.skel.asset",
+     "atlas": "https://jyh0315.github.io/trickstudy-assets/l2d/Murphy/MurphySkin1.atlas.asset"
     }
    ]
   },
@@ -10588,14 +10617,14 @@
  "videos": [],
  "bgm": [],
  "counts": {
-  "sado": 138,
+  "sado": 139,
   "artifacts": 89,
   "keepsakes": 70,
   "pets": 79,
   "emoticons_bolddagu": 48,
   "videos": 0,
   "bgm": 0,
-  "spine_skins": 451,
+  "spine_skins": 454,
   "story_cg_images": 1761,
   "backgrounds": 169
  },
