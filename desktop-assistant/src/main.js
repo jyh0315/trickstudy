@@ -224,11 +224,12 @@ ipcMain.on("win", (e, m) => {
 ipcMain.on("open", (e, what) => { // 설치·로그인 도와주기
   const win32 = process.platform === "win32";
   if (what === "install") {
-    if (win32) spawn("cmd.exe", ["/c", "start", "powershell", "-NoExit", "-Command", "irm https://claude.ai/install.ps1 | iex"], { detached: true, windowsHide: false });
+    if (win32) spawn("cmd.exe", [`/d /s /c "start "Claude Code 설치" powershell -NoExit -ExecutionPolicy Bypass -Command "irm https://claude.ai/install.ps1 | iex""`], { detached: true, windowsHide: false, windowsVerbatimArguments: true });
     else shell.openExternal("https://code.claude.com/docs/en/setup");
   } else if (what === "login") {
     const bin = st && st.bin ? st.bin : "claude";
-    if (win32) spawn("cmd.exe", ["/c", "start", "cmd", "/k", `"${bin}" auth login`], { detached: true, windowsHide: false });
+    // 따옴표가 \" 로 바뀌지 않게 명령줄을 그대로 넘김 (start 첫 따옴표 = 창 제목)
+    if (win32) spawn("cmd.exe", [`/d /s /c "start "Claude 로그인" cmd /k ""${bin}" auth login""`], { detached: true, windowsHide: false, windowsVerbatimArguments: true });
     else spawn("osascript", ["-e", `tell app "Terminal" to do script "${bin} auth login"`], { detached: true });
   } else if (what === "docs") shell.openExternal("https://code.claude.com/docs/en/setup");
   else if (what === "usage") shell.openExternal("https://claude.ai/settings/usage");
