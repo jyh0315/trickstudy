@@ -138,8 +138,6 @@ body.event #bg { filter: saturate(1.2) brightness(.9); }
 #title .tsado { position: absolute; left: 3cqw; bottom: 3cqh; display: flex; align-items: center; gap: 8px; background: #fff8e6ee; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 12px 6px 6px; }
 #title .tsado img { width: 56px; border-radius: 10px; }
 #title .ver { position: absolute; right: 2cqw; bottom: 2cqh; font-size: 12px; opacity: .6; }
-#title .parade { position: absolute; inset: auto 0 0 0; height: 16cqh; overflow: hidden; opacity: .9; pointer-events: none; }
-#title .parade img { position: absolute; bottom: 0; height: 15cqh; animation: walk linear infinite; }
 @keyframes walk { from { transform: translateX(-20cqw); } to { transform: translateX(120cqw); } }
 
 /* 준비 */

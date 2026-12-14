@@ -468,9 +468,7 @@ let inMain = false;
 function showTitle() {
   inMain = false; closePanel(); $("title").classList.remove("out");
   const t = $("title"); t.querySelector(".tsado img").src = `data/chibi/${cfg.sado}.webp`; t.querySelector(".tsado span").textContent = `${me().name} · 💗Lv.${affLv(cfg.aff[cfg.sado] || 0)}`;
-  const par = t.querySelector(".parade"); if (!par.children.length) {
-    const ids = Object.keys(PET_DATA); par.innerHTML = Array.from({ length: 7 }, (_, i) => `<img src="data/chibi/${rand(ids)}.webp" style="animation-duration:${26 + i * 5}s;animation-delay:-${i * 6}s" alt="">`).join("");
-  }
+
 }
 function openSetup() {
   $("setup").hidden = false;
