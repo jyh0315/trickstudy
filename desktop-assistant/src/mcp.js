@@ -36,6 +36,7 @@ async function handle(m) {
       return ok({ content: [{ type: "text", text: JSON.stringify(r.allow ? { behavior: "allow", updatedInput: (args && args.input) || {} } : { behavior: "deny", message: r.message || "교주가 허락하지 않았어요." }) }] });
     }
     const r = await ask("/call", { name, args: args || {} });
+    if (Array.isArray(r.content)) return ok({ content: r.content, isError: !!r.isError }); // 그림 포함
     return ok({ content: [{ type: "text", text: String(r.text == null ? "" : r.text) }], isError: !!r.isError });
   }
   if (m.method === "ping") return ok({});

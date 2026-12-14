@@ -156,6 +156,8 @@ const TOOLS = [
   { name: "recent_actions", risk: 0, label: () => "📜 작업 기록 보는 중", description: "비서가 최근에 한 파일 작업 기록 (되돌리기 가능 여부 포함).", inputSchema: S({}) },
 ];
 const short = (p) => { p = String(p || ""); const k = KNOWN(); for (const [n, v] of Object.entries(k)) if (p === v) return n; return p.length > 32 ? "…" + p.slice(-30) : p; };
+const power = require("./power");
+TOOLS.push(...power.TOOLS);
 const BY = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
 
 /* ───── 실행 ───── */
@@ -295,6 +297,9 @@ const IMPL = {
     return (h.length ? h.join("\n") : "아직 한 일이 없어요.") + (store.undo.length ? `\n되돌릴 수 있는 것: ${store.undo.map((u) => u.label).slice(0, 5).join(", ")}` : "");
   },
 };
+Object.assign(IMPL, power.IMPL);
+power.setup({ guard, short });
+power.useTools({ resolve: resolveP, free: freeName });
 let batteryFn = async () => null;
 function drives() {
   if (!WIN) return ["/"];
@@ -318,7 +323,7 @@ function describe(name, a) {
 
 async function call(name, args) {
   const f = IMPL[name]; if (!f) return { text: "그런 도구는 없어요: " + name, isError: true };
-  try { return { text: String(await f(args || {})) }; } catch (e) { return { text: "실패: " + e.message, isError: true }; }
+  try { const r = await f(args || {}); return r && typeof r === "object" && r.content ? r : { text: String(r) }; } catch (e) { return { text: "실패: " + e.message, isError: true }; }
 }
 
-module.exports = { TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };
+module.exports = { power, guard, TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };

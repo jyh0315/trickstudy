@@ -272,6 +272,7 @@ api.onAI((m) => {
     eventMode = null; document.body.classList.remove("event");
   }
   else if (m.type === "limit" && m.info && m.info.status && m.info.status !== "allowed") toast(`구독 사용량 한도에 가까워요 (${m.info.rateLimitType || ""})`);
+  else if (m.type === "init" && m.connectors) { cfg.connectors = m.connectors; if (!m.mcpOk) toast("비서 도구 연결에 실패했어요. 대화는 되지만 파일 작업이 안 될 수 있어요."); }
   else if (m.type === "init" && !m.mcpOk) toast("비서 도구 연결에 실패했어요. 대화는 되지만 파일 작업이 안 될 수 있어요.");
 });
 $("input").addEventListener("submit", (e) => { e.preventDefault(); const v = $("msg").value;
@@ -289,7 +290,7 @@ $("quick").addEventListener("click", (e) => { const b = e.target.closest("[data-
 let approveId = null;
 api.onApprove((m) => {
   approveId = m.id; const a = $("approve");
-  a.classList.toggle("danger", !!m.danger);
+  a.classList.toggle("danger", !!m.danger); a.classList.toggle("code", !!m.code);
   a.querySelector(".who").textContent = `${me().name}: ${callName()}, 이렇게 해도 될까요?`;
   a.querySelector("h3").textContent = m.title; a.querySelector(".why").textContent = m.reason || "";
   a.querySelector("ul").innerHTML = (m.items || []).map((x) => `<li>${esc(x)}</li>`).join("");
@@ -429,6 +430,9 @@ const PANELS = {
       <div class="row"><span>${S.installed ? `Claude Code ${esc(S.version || "")} · ${S.loggedIn ? "✅ 로그인됨" : "❌ 로그인 안 됨"}` : "❌ Claude Code 가 설치되지 않았어요"}</span><button class="btn" id="oCheck">다시 확인</button><button class="btn" id="oSetup">연결 도우미</button></div>
       <div class="row"><span>AI 모델</span><select data-k="model"><option value="">기본 (구독 기본값)</option><option value="sonnet">Sonnet (빠름·절약)</option><option value="opus">Opus (가장 똑똑함)</option><option value="haiku">Haiku (가장 빠름)</option></select></div>
       <div class="row"><span>구독 사용량 보기</span><button class="btn" data-open="usage">claude.ai 에서 보기</button></div>
+      <div class="sec">🔗 구글 연결 (Gmail · 캘린더)</div>
+      <div class="row"><span>${(cfg.connectors || []).filter((c) => c.ok).length ? cfg.connectors.filter((c) => c.ok).map((c) => `✅ ${esc(c.name.replace(/^plugin:[^:]+:/, ""))}`).join(" · ") : "아직 연결된 게 없어요 (대화를 한 번 해야 확인돼요)"}</span><button class="btn" data-open="connectors">claude.ai 에서 연결하기</button></div>
+      <div class="row small"><span>claude.ai → 설정 → 커넥터 에서 Gmail · Google Calendar 를 「연결」 한 뒤, 여기서 「다시 확인」 을 누르면 켜져요.</span></div>
       <div class="sec">💬 대화</div>
       <div class="row"><span>나를 부르는 말 (비우면 사도 기본값: ${esc(V(cfg.sado).c || "교주님")})</span><input type="text" data-k="nick" value="${esc(cfg.nick || "")}" placeholder="교주님"></div>
       <div class="row"><span>글자 속도</span><select data-k="textSpeed" data-num="1"><option value="1">느리게</option><option value="2">보통</option><option value="3">빠르게</option><option value="4">아주 빠르게</option></select></div>

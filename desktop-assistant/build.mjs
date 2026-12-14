@@ -13,7 +13,7 @@ const SRC = path.join(HERE, "src");
 const OUT = path.join(HERE, "out");
 const CACHE = process.env.ELECTRON_CACHE || path.join(HERE, "cache");
 const ELECTRON = "45.6.1";
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const NAME = "트릭컬 비서", FOLDER = "TrickcalSecretary";
 const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["win"];
 const sh = (cmd, opt = {}) => execSync(cmd, { stdio: "inherit", ...opt });
@@ -90,6 +90,15 @@ const README = `﻿트릭컬 비서 ${VERSION} — 사도와 함께하는 미연
 - 문서 요약: PDF·한글(hwp·hwpx)·워드·PPT·엑셀·사진 속 글자 → "이 파일 요약해 줘: (경로)"
 - 할 일·알림: "내일 아침 9시에 과제 제출 알려 줘", "매일 밤 11시에 자라고 해 줘", "오늘 할 일 정리하자"
 - PC 잡일: "크롬 열어 줘", "소리 줄여 줘", "배터리랑 저장 공간 어때?", 인터넷 검색
+- 명령어(PowerShell): "와이파이 비밀번호 확인해 줘", "카톡 설치해 줘", "시작할 때 켜지는 프로그램 보여 줘"
+  → 조회는 바로, 바꾸기·설치·지우기는 허락 카드 (빨간 카드는 특히 조심!)
+- 파일 쓰기: "바탕화면에 회의록 워드로 만들어 줘", "가계부 엑셀 만들어 줘", "이 메모에 한 줄 추가해 줘"
+  → 새 파일은 바로 만들고, 원래 있던 파일을 바꿀 때는 허락 카드
+- 화면 보기: "지금 화면 이 오류 뭐야?" (비서 창은 잠깐 숨기고 찍어요)
+- 클립보드: 글을 복사(Ctrl+C)하고 "복사한 거 번역해서 다시 복사해 줘" → Ctrl+V
+- 구글(Gmail·캘린더): claude.ai → 설정 → 커넥터에서 Gmail·Google Calendar 를 「연결」
+  → 비서 설정 → 「다시 확인」 → "오늘 일정 알려 줘", "안 읽은 메일 요약해 줘", "금요일 3시 치과 일정 넣어 줘"
+  → 메일 보내기·일정 추가는 허락 카드 (기본은 초안으로 저장)
 
 [미연시]
 - 사도 볼을 잡고 끌면 늘어나요 · 머리 = 쓰다듬기 · 몸 = 콕 (게임 실제 대사·목소리)

@@ -32,6 +32,8 @@ function run(bin, args, timeout = 20000) {
 function cleanEnv() {
   const e = { ...process.env };
   delete e.ANTHROPIC_API_KEY; delete e.ELECTRON_RUN_AS_NODE;
+  delete e.ENABLE_CLAUDEAI_MCP_SERVERS; // 커넥터 켜 두기
+  if (process.platform === "win32") e.CLAUDE_CODE_USE_POWERSHELL_TOOL = "1";
   return e;
 }
 async function status() {
@@ -48,8 +50,8 @@ class Engine extends EventEmitter {
   start() {
     const o = this.o;
     const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-      "--strict-mcp-config", "--mcp-config", o.mcpConfig,
-      "--tools", "Read,Glob,Grep,WebSearch,WebFetch",
+      "--mcp-config", o.mcpConfig, // strict 안 씀 → claude.ai 커넥터(Gmail·캘린더)도 같이 켜짐
+      "--tools", ["Read", "Glob", "Grep", "WebSearch", "WebFetch", "Write", "Edit", "MultiEdit", "ToolSearch", process.platform === "win32" ? "PowerShell" : "Bash"].join(","),
       "--permission-prompt-tool", "mcp__sec__approve",
       "--setting-sources", "user",
       "--disable-slash-commands",
@@ -81,7 +83,7 @@ class Engine extends EventEmitter {
   }
   handle(m) {
     if (m.type === "system" && m.subtype === "init") {
-      this.emit("init", { session: m.session_id, model: m.model, mcp: (m.mcp_servers || []).filter((s) => s.name === "sec") });
+      this.emit("init", { session: m.session_id, model: m.model, mcp: (m.mcp_servers || []).filter((s) => s.name === "sec"), servers: m.mcp_servers || [] });
       this.o.resume = true; // 다음에 다시 켤 때는 이어서
     } else if (m.type === "stream_event" && !m.parent_tool_use_id) {
       const e = m.event;
