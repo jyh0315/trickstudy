@@ -67,9 +67,11 @@ body.night #tint { background: linear-gradient(#0b1440aa, #1d1a2b88); }
 #send:disabled { opacity: .5; }
 
 /* 선택지 */
-#choices { position: absolute; inset: 0 0 32cqh 0; display: none; flex-direction: column; gap: 1.4cqh; align-items: center; justify-content: center; z-index: 9; }
+#choices { position: absolute; inset: 12cqh 3cqw 34cqh auto; display: none; flex-direction: column; gap: 1.2cqh; align-items: flex-end; justify-content: center; z-index: 9; pointer-events: none; }
+#choices > * { pointer-events: auto; }
+#choices .skip { min-width: 0; padding: .6cqh 1.6cqw; font-size: clamp(12px, 2cqh, 17px); background: #ffffffcc; border-width: 3px; }
 #choices.on { display: flex; }
-#choices button { min-width: 42cqw; padding: 1.3cqh 3cqw; border: 4px solid var(--ink); border-radius: 18px; background: #fff8e6f4; font-size: clamp(15px, 2.8cqh, 26px); box-shadow: 0 4px 0 #3b2a2066; animation: pop .25s backwards; }
+#choices button { min-width: 34cqw; max-width: 44cqw; text-align: left; padding: 1.3cqh 3cqw; border: 4px solid var(--ink); border-radius: 18px; background: #fff8e6f4; font-size: clamp(15px, 2.8cqh, 26px); box-shadow: 0 4px 0 #3b2a2066; animation: pop .25s backwards; }
 #choices button:nth-child(2) { animation-delay: .06s; } #choices button:nth-child(3) { animation-delay: .12s; } #choices button:nth-child(4) { animation-delay: .18s; }
 #choices button:hover { background: #ffe1ea; transform: scale(1.03); }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.95); } }

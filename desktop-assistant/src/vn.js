@@ -257,9 +257,15 @@ function localLines(arr, then) { // AI 없이 대사 보여주기 (만지기·�
   aiReset(); arr.forEach((x) => lines.push({ mood: x.mood || null, text: x.text, done: true, keepMood: x.keepMood })); onPagesDone = then || null; tick();
 }
 function showChoices(list) {
-  const c = $("choices"); c.innerHTML = list.map((t) => `<button>${esc(t)}</button>`).join(""); c.classList.add("on");
-  c.querySelectorAll("button").forEach((b) => (b.onclick = () => { c.classList.remove("on"); c.innerHTML = ""; userSay(b.textContent); }));
+  // 선택지는 오른쪽에만 띄우고 나머지 화면(사도·메뉴·입력창)은 그대로 누를 수 있게
+  const c = $("choices"); c.innerHTML = list.map((t, i) => `<button data-i="${i + 1}">${i + 1}. ${esc(t)}</button>`).join("") + `<button class="skip">✏️ 직접 말할래</button>`; c.classList.add("on");
+  c.querySelectorAll("button").forEach((b) => (b.onclick = () => {
+    c.classList.remove("on"); c.innerHTML = "";
+    if (b.classList.contains("skip")) { $("msg").focus(); return; }
+    userSay(list[+b.dataset.i - 1]);
+  }));
 }
+document.addEventListener("keydown", (e) => { if (!$("choices").classList.contains("on") || document.activeElement === $("msg")) return; const b = $("choices").querySelector(`[data-i="${e.key}"]`); if (b) { e.preventDefault(); b.click(); } });
 function setStatus(t) { const s = $("status"); if (t) { s.querySelector("span").textContent = t; s.classList.add("on"); } else s.classList.remove("on"); }
 
 /* ───────── AI 주고받기 ───────── */

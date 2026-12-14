@@ -37,7 +37,7 @@ function init(userData, version) {
 }
 function snapshot() { // 이번 실행에서 처음 고치기 직전 1번
   if (snapThisRun) return snapThisRun;
-  const d = path.join(bdir(), new Date().toISOString().replace(/[:.]/g, "-"));
+  const d = path.join(bdir(), new Date().toISOString().replace(/[:.]/g, "-") + "_v" + VER);
   copyCode(d); snapThisRun = d;
   // 오래된 백업 정리 (최근 8개만)
   const all = fs.readdirSync(bdir()).filter((x) => /^\d{4}-/.test(x)).sort();
@@ -49,7 +49,7 @@ function restore(from) {
   const walk = (d, rel = "") => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f), r = rel ? rel + "/" + f : f; if (fs.statSync(p).isDirectory()) walk(p, r); else if (!LOCKED.has(r)) { fs.mkdirSync(path.dirname(path.join(APP, r)), { recursive: true }); fs.copyFileSync(p, path.join(APP, r)); } } };
   walk(from); return true;
 }
-const latest = () => { try { const a = fs.readdirSync(bdir()).filter((x) => /^\d{4}-/.test(x)).sort(); return a.length ? path.join(bdir(), a[a.length - 1]) : null; } catch (e) { return null; } };
+const latest = () => { try { const a = fs.readdirSync(bdir()).filter((x) => /^\d{4}-/.test(x) && x.endsWith("_v" + VER)).sort(); return a.length ? path.join(bdir(), a[a.length - 1]) : null; } catch (e) { return null; } };
 const original = () => path.join(bdir(), "original-" + VER);
 function changed() {
   const r = { files: [], renderer: false, main: false };
@@ -78,16 +78,18 @@ function bootStart() {
 // 마지막으로 잘 켜졌던 상태 (켜질 때마다 바뀐 게 있으면 한 벌 보관)
 const goodFile = () => path.join(UD, "app-backup", "last-good.json"), goodDir = () => path.join(UD, "app-backup", "last-good");
 const mtimes = () => { const m = {}; for (const f of codeFiles()) try { m[f] = fs.statSync(path.join(APP, f)).mtimeMs; } catch (e) { /* 무시 */ } return m; };
+const stamp = () => ({ ver: VER, app: APP }); // 다른 버전·다른 폴더에 설치하면 예전 백업으로 덮지 않게
+function readGood() { try { const g = JSON.parse(fs.readFileSync(goodFile(), "utf8")); return g && g.meta && g.meta.ver === VER && g.meta.app === APP ? g.m : null; } catch (e) { return null; } }
 function differsFromGood() {
-  let g = null; try { g = JSON.parse(fs.readFileSync(goodFile(), "utf8")); } catch (e) { return false; }
+  const g = readGood(); if (!g) return false;
   const m = mtimes(); return Object.keys(m).some((f) => m[f] !== g[f]) || Object.keys(g).some((f) => !(f in m));
 }
 function bootOk() {
   try { fs.rmSync(bootFile(), { force: true }); } catch (e) { /* 무시 */ }
   try {
-    if (!fs.existsSync(goodDir()) || differsFromGood()) { fs.rmSync(goodDir(), { recursive: true, force: true }); copyCode(goodDir()); fs.writeFileSync(goodFile(), JSON.stringify(mtimes())); }
+    if (!fs.existsSync(goodDir()) || !readGood() || differsFromGood()) { fs.rmSync(goodDir(), { recursive: true, force: true }); copyCode(goodDir()); fs.writeFileSync(goodFile(), JSON.stringify({ meta: stamp(), m: mtimes() })); }
   } catch (e) { /* 무시 */ }
 }
-const lastGood = () => (fs.existsSync(goodDir()) ? goodDir() : null);
+const lastGood = () => (readGood() && fs.existsSync(goodDir()) ? goodDir() : null);
 
 module.exports = { lastGood, differsFromGood, APP, init, isApp, isLocked, snapshot, restore, latest, original, changed, checkSyntax, bootStart, bootOk, codeFiles };

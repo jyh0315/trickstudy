@@ -23,7 +23,7 @@ const D = (() => { // 사이트에서 가져온 사도 데이터 (main 에서도
   return c;
 })();
 const CFG_FILE = () => path.join(app.getPath("userData"), "config.json");
-const DEF = { askLevel: "few", sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
+const DEF = { verNote: {}, askLevel: "few", sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
   hotkey: true, autostart: false, aff: {}, affDay: {}, sessions: {}, memories: [], seen: false, lastGreet: {}, reminders: [], todos: [], undo: [], history: [], winBounds: null };
 let cfg = DEF;
 function load() { try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG_FILE(), "utf8")) }; } catch (e) { cfg = JSON.parse(JSON.stringify(DEF)); } }
@@ -187,7 +187,13 @@ function nowTag() {
 }
 function sendAI(text, hidden) {
   if (!st || !st.installed || !st.loggedIn) { ui("ai", { type: "fail", text: "Claude Code 준비가 안 됐어요. 설정 → 연결 확인을 눌러 주세요." }); return; }
-  try { getEngine().send(`${nowTag()}\n${text}`); } catch (e) { ui("ai", { type: "fail", text: e.message }); }
+  // 앱이 업데이트된 뒤 첫 대화: 예전 대화 기억("앱은 못 고쳐요" 등)이 남아 있으니 바뀐 점을 알려 줌
+  let note = "";
+  if ((cfg.verNote || {})[cfg.sado] !== app.getVersion()) {
+    cfg.verNote = { ...(cfg.verNote || {}), [cfg.sado]: app.getVersion() }; save();
+    note = `(시스템: 비서 앱이 v${app.getVersion()} 로 업데이트됐다. 이제 너는 앱 폴더(${__dirname})의 파일을 Read/Grep 으로 찾아 Edit 로 직접 고치고 reload_app 으로 적용할 수 있다. 허락 카드는 위험한 것만 뜬다. 예전에 "앱은 못 고친다·잠겨 있다·소스를 못 찾는다" 고 했던 건 이제 사실이 아니니, 앱을 바꿔 달라는 부탁은 직접 해낸다. 이 안내는 교주에게 읽어 주지 말 것.)\n`;
+  }
+  try { getEngine().send(`${nowTag()}\n${note}${text}`); } catch (e) { ui("ai", { type: "fail", text: e.message }); }
   if (!hidden) addAff(1, "talk");
 }
 
