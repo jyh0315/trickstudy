@@ -13,7 +13,7 @@ const SRC = path.join(HERE, "src");
 const OUT = path.join(HERE, "out");
 const CACHE = process.env.ELECTRON_CACHE || path.join(HERE, "cache");
 const ELECTRON = "45.6.1";
-const VERSION = "0.2.1";
+const VERSION = "0.3.0";
 const NAME = "트릭컬 비서", FOLDER = "TrickcalSecretary";
 const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["win"];
 const sh = (cmd, opt = {}) => execSync(cmd, { stdio: "inherit", ...opt });
@@ -62,7 +62,7 @@ function icons() {
 function appDir(to) {
   rm(to); mk(to);
   fs.cpSync(SRC, to, { recursive: true });
-  fs.writeFileSync(path.join(to, "package.json"), JSON.stringify({ name: "trickcal-secretary", productName: NAME, version: VERSION, main: "main.js", description: "트릭컬 사도와 함께하는 미연시 AI 비서", author: "trickstudy" }, null, 1));
+  fs.writeFileSync(path.join(to, "package.json"), JSON.stringify({ name: "trickcal-secretary", productName: NAME, version: VERSION, main: "boot.js", description: "트릭컬 사도와 함께하는 미연시 AI 비서", author: "trickstudy" }, null, 1));
 }
 function electronZip(plat) {
   mk(CACHE);
@@ -108,6 +108,16 @@ const README = `﻿트릭컬 비서 ${VERSION} — 사도와 함께하는 미연
 [편하게 쓰기]
 - Ctrl+Alt+Space: 부르기/숨기기 · ✕ 는 트레이로 숨기기 (끄기는 트레이 아이콘 → 끄기)
 - 설정 → 「컴퓨터 켤 때 같이 켜기」 를 켜면 알림을 놓치지 않아요.
+
+[비서가 앱 스스로 고치기]
+- "사도 좀 더 크게 해 줘", "대화창 색 파랗게 바꿔 줘" 처럼 말하면 비서가 직접 앱을 고치고, 화면을 새로 고쳐 적용해요.
+- 고치기 전 상태는 자동 백업. 마음에 안 들면 설정 → 「비서가 고친 앱 되돌리기」.
+- 고친 뒤 앱이 안 켜지면 다음에 켤 때 마지막으로 잘 되던 상태로 자동으로 되돌려요.
+- 새 버전 zip 으로 바꾸면 비서가 고친 내용은 사라져요.
+
+[허락 받기] (설정에서 바꿀 수 있어요)
+- 기본: 위험한 것만 — 영구 삭제·디스크·시스템 손상 위험 명령, 메일 보내기만 물어봐요. 나머지는 바로 해요.
+- 파일 옮기기는 「작업」에서 되돌릴 수 있고, 지우기는 휴지통으로만 가요.
 
 [안전]
 - 윈도우·프로그램 폴더·AppData 같은 시스템 폴더는 건드리지 않아요. 지우기는 휴지통으로만.

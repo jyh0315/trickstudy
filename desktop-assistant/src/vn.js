@@ -146,6 +146,7 @@ function applySize(v) { // 사도 크기 (설정) → 다시 맞추기
   $("sado").style.setProperty("--sz", v || cfg.sadoSize || 1.2);
   requestAnimationFrame(() => { try { if (player) fit(player); } catch (e) { /* 무시 */ } });
 }
+const confirmBox = (t) => window.confirm(t);
 let bubbleT = 0;
 function bubble(t) { // 하던 말(대화창)은 그대로 두고 머리 옆 말풍선으로
   const b = $("bubble"); b.innerHTML = `<b>${esc(me().name)}</b>${esc(t)}`; b.hidden = false;
@@ -277,6 +278,10 @@ api.onAI((m) => {
   else if (m.type === "tool") { if (aiBuf.trim()) aiFeed("\n"); setStatus(m.label); if (!lines.length || lines[lines.length - 1].done) mood("생각"); }
   else if (m.type === "done") {
     setStatus(null); busyAI = false; setBusy(false); aiFinish();
+    if (m.reload) { // 비서가 앱을 고침 → 잠깐 뒤 적용
+      toast(m.reload === "relaunch" ? "🔧 고친 걸 적용하려고 앱을 다시 켤게요…" : "🔧 고친 걸 적용할게요…");
+      setTimeout(() => { try { sessionStorage.setItem("resume", "1"); } catch (e) { /* 무시 */ } api.selfmod("apply"); }, 5000);
+    }
     if (m.error && !lines.length) localLines([{ mood: "당황", text: `으음… 문제가 생겼어요. (${String(m.error).slice(0, 120)})` }]);
     if (eventMode && !streaming) finishEvent();
   }
@@ -444,6 +449,8 @@ const PANELS = {
       <div class="sec">🤖 AI 연결</div>
       <div class="row"><span>${S.installed ? `Claude Code ${esc(S.version || "")} · ${S.loggedIn ? "✅ 로그인됨" : "❌ 로그인 안 됨"}` : "❌ Claude Code 가 설치되지 않았어요"}</span><button class="btn" id="oCheck">다시 확인</button><button class="btn" id="oSetup">연결 도우미</button></div>
       <div class="row"><span>AI 모델</span><select data-k="model"><option value="">기본 (구독 기본값)</option><option value="sonnet">Sonnet (빠름·절약)</option><option value="opus">Opus (가장 똑똑함)</option><option value="haiku">Haiku (가장 빠름)</option></select></div>
+      <div class="row"><span>허락 받기</span><select data-k="askLevel"><option value="few">위험한 것만 (영구 삭제·디스크·메일 보내기)</option><option value="all">바꾸는 건 다 물어보기</option><option value="none">안 물어보기 (전부 알아서)</option></select></div>
+      <div class="row"><span>비서가 고친 앱 되돌리기</span><button class="btn" id="oUndoSelf">마지막으로 고치기 전으로</button><button class="btn" id="oOrigSelf">처음 설치 상태로</button></div>
       <div class="row"><span>구독 사용량 보기</span><button class="btn" data-open="usage">claude.ai 에서 보기</button></div>
       <div class="sec">🔗 구글 연결 (Gmail · 캘린더)</div>
       <div class="row"><span>${(cfg.connectors || []).filter((c) => c.ok).length ? cfg.connectors.filter((c) => c.ok).map((c) => `✅ ${esc(c.name.replace(/^plugin:[^:]+:/, ""))}`).join(" · ") : "아직 연결된 게 없어요 (대화를 한 번 해야 확인돼요)"}</span><button class="btn" data-open="connectors">claude.ai 에서 연결하기</button></div>
@@ -478,6 +485,11 @@ const PANELS = {
         if (b.dataset.open) api.open(b.dataset.open);
         if (b.id === "oCheck") { S = { ...S, ...(await api.status()) }; openPanel("opts"); toast(S.loggedIn ? "연결 OK!" : "아직 준비가 안 됐어요"); }
         if (b.id === "oSetup") openSetup();
+        if (b.id === "oUndoSelf" || b.id === "oOrigSelf") {
+          if (!confirmBox(b.id === "oOrigSelf" ? "비서가 고친 걸 전부 지우고 처음 설치 상태로 돌아갈까요? (앱이 다시 켜져요)" : "비서가 마지막으로 고치기 전 상태로 돌아갈까요? (앱이 다시 켜져요)")) return;
+          try { sessionStorage.setItem("resume", "1"); } catch (e) { /* 무시 */ }
+          if (!(await api.selfmod(b.id === "oOrigSelf" ? "original" : "undo"))) toast("되돌릴 백업이 없어요 (아직 고친 적이 없어요)");
+        }
       });
     },
   },
@@ -539,7 +551,10 @@ api.init().then((info) => {
   setTimeout(() => applySize(), 0);
   S = { ...info.status, appVersion: info.version }; cfg = info.cfg; data = info.data; LV = info.LV; MAX_LV = info.MAX_LV; EVENT_LV = info.EVENT_LV;
   document.querySelector("#title .ver").textContent = `v${info.version} · 팬 제작 · 원저작권 에피드게임즈`;
-  showTitle(); setBg(null);
+  let resume = info.resumed; try { if (sessionStorage.getItem("resume")) { resume = true; sessionStorage.removeItem("resume"); } } catch (e) { /* 무시 */ }
+  if (resume && S.loggedIn) { setBg(null); enterMain(false).then(() => toast("🔧 고친 게 적용됐어요!")); }
+  else { showTitle(); setBg(null); }
+  if (info.recovered) setTimeout(() => toast("⚠️ 비서가 고친 앱이 제대로 안 켜져서, 마지막으로 잘 되던 상태로 되돌렸어요"), 1500);
   if (!S.loggedIn) setTimeout(openSetup, 600);
   setInterval(() => { if (pendingEvent && !busyAI && inMain) { const l = pendingEvent; pendingEvent = 0; startEvent(l); } }, 3000);
   setInterval(() => setBg(null), 10 * 60e3); // 시간대(저녁·밤) 색 바꾸기

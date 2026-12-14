@@ -7,10 +7,11 @@ const { spawn } = require("child_process");
 const { Engine, status: engineStatus } = require("./engine");
 const tools = require("./tools");
 const persona = require("./persona");
+const sm = require("./selfmod");
 
 app.setName("트릭컬 비서");
 app.setPath("userData", path.join(app.getPath("appData"), "TrickstudySecretary"));
-if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+// (한 번만 켜기는 boot.js 에서)
 if (process.platform === "win32") app.setAppUserModelId("com.trickstudy.secretary");
 
 /* ───── 데이터 ───── */
@@ -22,7 +23,7 @@ const D = (() => { // 사이트에서 가져온 사도 데이터 (main 에서도
   return c;
 })();
 const CFG_FILE = () => path.join(app.getPath("userData"), "config.json");
-const DEF = { sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
+const DEF = { askLevel: "few", sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
   hotkey: true, autostart: false, aff: {}, affDay: {}, sessions: {}, memories: [], seen: false, lastGreet: {}, reminders: [], todos: [], undo: [], history: [], winBounds: null };
 let cfg = DEF;
 function load() { try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG_FILE(), "utf8")) }; } catch (e) { cfg = JSON.parse(JSON.stringify(DEF)); } }
@@ -121,16 +122,19 @@ function startBridge() {
 async function approve(toolName, input) {
   const name = toolName.replace(/^mcp__sec__/, "");
   if (BUILTIN_SAFE.has(name)) return { allow: true };
-  let card;
+  let card, sev = 1;
   const t = tools.BY[name];
-  if (t) { if (t.risk < 2) return { allow: true }; card = tools.describe(name, input); }
+  if (t) { if (t.risk < 2) return { allow: true }; card = tools.describe(name, input); sev = name === "trash_files" ? 2 : 1; }
   else {
     const j = tools.power.judge(toolName, input);
     if (j === "allow") return { allow: true };
     if (!j) return { allow: false, message: "이 앱에서는 쓸 수 없는 도구예요: " + toolName };
     if (j.deny) return { allow: false, message: j.deny };
-    card = j.ask;
+    card = j.ask; sev = j.sev || 1;
   }
+  // 허락 받기 정도: few = 진짜 위험한 것(영구 삭제·디스크·메일 보내기)만 / none = 안 물어봄 / all = 바꾸는 건 다
+  const lvl = cfg.askLevel || "few";
+  if (lvl === "none" || (lvl === "few" && sev < 3)) return { allow: true };
   // 교주에게 물어봄
   const id = crypto.randomBytes(6).toString("hex");
   showWin();
@@ -157,7 +161,7 @@ function getEngine() {
   const id = cfg.sado; let sess = cfg.sessions[id];
   if (!sess) { sess = cfg.sessions[id] = { id: crypto.randomUUID(), started: false }; save(); }
   const promptFile = path.join(app.getPath("userData"), "persona.txt");
-  fs.writeFileSync(promptFile, persona.build({ sado: sadoInfo(id), voice: D.SV[id], touch: D.TC[id], battle: D.BL[id], talks: D.ST, nick: cfg.nick, known: tools.KNOWN(), lv: lvOf(cfg.aff[id] || 0), maxLv: MAX_LV }));
+  fs.writeFileSync(promptFile, persona.build({ sado: sadoInfo(id), voice: D.SV[id], touch: D.TC[id], battle: D.BL[id], talks: D.ST, nick: cfg.nick, known: tools.KNOWN(), lv: lvOf(cfg.aff[id] || 0), maxLv: MAX_LV, appDir: __dirname }));
   const work = path.join(app.getPath("userData"), "work"); fs.mkdirSync(work, { recursive: true });
   engine = new Engine({ bin: st.bin, cwd: work, mcpConfig: mcpConfigFile(), promptFile, model: cfg.model || null, sessionId: sess.id, resume: sess.started });
   engine.on("init", (m) => {
@@ -170,7 +174,7 @@ function getEngine() {
   engine.on("delta", (t) => ui("ai", { type: "delta", text: t }));
   engine.on("tool", (t) => { const n = t.name.replace(/^mcp__sec__/, ""), d = tools.BY[n]; const c = tools.power.isConnector(t.name) ? tools.power.connectorNice(t.name) : null;
     ui("ai", { type: "tool", name: n, label: d ? d.label(t.input || {}) : c ? `🔗 ${c.server} 보는 중` : ({ Read: "📖 파일 읽는 중", Glob: "🔍 파일 찾는 중", Grep: "🔍 내용 찾는 중", WebSearch: "🌐 인터넷 검색 중", WebFetch: "🌐 웹페이지 읽는 중", Write: "📝 파일 쓰는 중", Edit: "✏️ 파일 고치는 중", MultiEdit: "✏️ 파일 고치는 중", PowerShell: "💻 명령 실행 중", Bash: "💻 명령 실행 중", ToolSearch: "🧰 도구 찾는 중" })[n] || "⚙️ 작업 중" }); });
-  engine.on("done", (m) => ui("ai", { type: "done", error: m.error }));
+  engine.on("done", (m) => ui("ai", { type: "done", error: m.error, reload: pendingReload ? pendingReload.kind : null }));
   engine.on("fail", (msg) => ui("ai", { type: "fail", text: msg }));
   engine.on("limit", (l) => ui("ai", { type: "limit", info: l }));
   engine.on("exit", () => { /* 다음 말할 때 다시 켜짐 */ });
@@ -209,9 +213,14 @@ function fireReminder(r) {
 const dataView = () => ({ reminders: cfg.reminders, todos: cfg.todos, history: cfg.history.slice(0, 50), undo: cfg.undo.map((u) => ({ label: u.label, n: u.moves.length, t: u.t })) });
 
 /* ───── 화면 ↔ 메인 ───── */
+let resumedOnce = process.argv.includes("--resumed");
 ipcMain.handle("init", async () => {
+  sm.bootOk();
+  let recovered = null; const rf = path.join(app.getPath("userData"), "recovered.json");
+  try { recovered = JSON.parse(fs.readFileSync(rf, "utf8")); fs.rmSync(rf, { force: true }); } catch (e) { /* 없음 */ }
+  const resumed = resumedOnce; resumedOnce = false;
   st = await engineStatus();
-  return { cfg: publicCfg(), status: st, lv: lvOf(cfg.aff[cfg.sado] || 0), LV, MAX_LV, EVENT_LV, platform: process.platform, version: app.getVersion(), data: dataView(), home: os.homedir() };
+  return { recovered, resumed, cfg: publicCfg(), status: st, lv: lvOf(cfg.aff[cfg.sado] || 0), LV, MAX_LV, EVENT_LV, platform: process.platform, version: app.getVersion(), data: dataView(), home: os.homedir() };
 });
 ipcMain.handle("status", async () => { st = await engineStatus(); if (engine) { engine.stop(); engine = null; } return st; });
 ipcMain.on("say", (e, m) => sendAI(m.text, m.hidden));
@@ -236,6 +245,38 @@ ipcMain.handle("data:op", (e, m) => { // 할 일·알림을 화면에서 직접 
   if (m.op === "remindRemove") cfg.reminders = cfg.reminders.filter((x) => x.id !== m.id);
   if (m.op === "clearDone") cfg.todos = cfg.todos.filter((x) => !x.done);
   save(); return dataView();
+});
+/* ───── 스스로 고치기: 적용 ───── */
+let pendingReload = null;
+tools.register({ name: "reload_app", risk: 0, label: () => "🔧 고친 것 적용 준비 중",
+  description: "비서 앱 파일(index.html·vn.js·vn.css·main.js 등)을 고친 뒤 꼭 부름. 문법 검사를 하고, 이 대답이 끝나면 화면을 새로 고치거나(화면 파일) 앱을 다시 켜서(그 밖의 파일) 적용함. 오류가 있으면 적용하지 않고 알려 줌 → 고쳐서 다시 부를 것.",
+  inputSchema: { type: "object", properties: { what: { type: "string", description: "무엇을 고쳤는지 한 줄" } } } },
+async (a) => {
+  const errs = sm.checkSyntax();
+  if (errs.length) throw new Error("문법 오류가 있어서 적용하지 않았어요. 고친 뒤 다시 부르세요:\n" + errs.join("\n"));
+  const c = sm.changed();
+  if (!c.files.length) return "바뀐 파일이 없어요.";
+  pendingReload = { kind: c.main ? "relaunch" : "reload", what: a.what || "" };
+  return `검사 통과. 이 대답이 끝나면 ${c.main ? "앱을 다시 켜서" : "화면을 새로 고쳐서"} 적용돼요 (바뀐 파일: ${c.files.join(", ")}). 교주에게 무엇을 바꿨는지 짧게 말해 주세요. 마음에 안 들면 「설정 → 고친 것 되돌리기」 로 돌아갈 수 있어요.`;
+});
+function applyReload() {
+  const r = pendingReload; pendingReload = null; if (!r) return;
+  if (r.kind === "relaunch") {
+    if (engine) engine.stop(); saveNow();
+    app.relaunch({ args: process.argv.slice(1).filter((x) => x !== "--hidden" && x !== "--resumed").concat("--resumed") });
+    app.exit(0);
+  } else if (win) win.webContents.reload();
+}
+function undoSelfEdits(which) { // 설정 버튼: 이번 고치기 전 / 처음 설치 상태
+  const from = which === "original" ? sm.original() : sm.latest();
+  if (!from || !require("fs").existsSync(from)) return false;
+  sm.restore(from); pendingReload = { kind: "relaunch" }; setTimeout(applyReload, 300); return true;
+}
+ipcMain.handle("selfmod", (e, m) => {
+  if (m === "apply") { applyReload(); return true; }
+  if (m === "undo" || m === "original") return undoSelfEdits(m);
+  if (m === "info") return { latest: sm.latest(), original: require("fs").existsSync(sm.original()), changed: sm.changed().files };
+  return null;
 });
 ipcMain.on("win", (e, m) => {
   if (m === "min") win.minimize(); else if (m === "hide") win.hide(); else if (m === "max") win.isMaximized() ? win.unmaximize() : win.maximize();

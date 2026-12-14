@@ -329,4 +329,5 @@ async function call(name, args) {
   try { const r = await f(args || {}); return r && typeof r === "object" && r.content ? r : { text: String(r) }; } catch (e) { return { text: "실패: " + e.message, isError: true }; }
 }
 
-module.exports = { protect: (d) => PROTECT.push(path.resolve(d)), power, guard, TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };
+function register(def, fn) { TOOLS.push(def); BY[def.name] = def; IMPL[def.name] = fn; }
+module.exports = { register, protect: (d) => PROTECT.push(path.resolve(d)), power, guard, TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };

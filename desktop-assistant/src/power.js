@@ -4,6 +4,7 @@
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
+const sm = require("./selfmod");
 
 let guardFn = (p) => p, shortFn = (p) => p;
 function setup(o) { guardFn = o.guard; shortFn = o.short; }
@@ -49,16 +50,21 @@ function judge(name, input) {
     const cmd = String(input.command || "");
     const r = shellRisk(cmd);
     if (r.safe) return "allow";
-    return { ask: { title: r.danger ? "⚠️ 조심해야 하는 명령을 실행할게요" : "명령어를 실행할게요", reason: input.description || "", items: cmd.split(/\r?\n/).slice(0, 12).map((l) => clip(l, 160)), danger: !!r.danger, code: true } };
+    return { sev: r.danger ? 3 : 1, ask: { title: r.danger ? "⚠️ 조심해야 하는 명령을 실행할게요" : "명령어를 실행할게요", reason: input.description || "", items: cmd.split(/\r?\n/).slice(0, 12).map((l) => clip(l, 160)), danger: !!r.danger, code: true } };
   }
   if (name === "Write" || name === "Edit" || name === "MultiEdit" || name === "NotebookEdit") {
     const f = String(input.file_path || input.notebook_path || "");
+    if (f && sm.isApp(f)) { // 비서 앱 스스로 고치기: 잠긴 파일만 빼고, 고치기 전에 자동 백업
+      if (sm.isLocked(f)) return { deny: `「${path.basename(f)}」 는 앱을 되살리는 안전장치 파일이라 고칠 수 없어요. 다른 파일을 고치세요.` };
+      try { sm.snapshot(); } catch (e) { return { deny: "백업을 못 만들어서 고치지 않았어요: " + e.message }; }
+      return { sev: 1, ask: { title: `비서 앱 「${path.basename(f)}」 를 고칠게요`, reason: "고치기 전 상태는 자동으로 백업돼요", items: name === "Write" ? ["(파일 전체 새로 쓰기)"] : (name === "MultiEdit" ? input.edits || [] : [input]).slice(0, 4).flatMap((e) => [`− ${clip(e.old_string, 100)}`, `+ ${clip(e.new_string, 100)}`]) } };
+    }
     try { guardFn(f); } catch (e) { return { deny: e.message + " — 다른 곳(문서·바탕화면 등)에 하거나, 교주에게 사정을 말하세요." }; }
     const exists = fs.existsSync(f);
     if (name === "Write" && !exists) return "allow"; // 새 파일 만들기는 바로
-    if (name === "Write") return { ask: { title: `「${path.basename(f)}」 내용을 새로 바꿔 쓸게요`, reason: shortFn(f), items: ["원래 내용은 사라져요. 새 내용 앞부분:", ...String(input.content || "").split(/\r?\n/).slice(0, 6).map((l) => clip(l, 120))], danger: true } };
+    if (name === "Write") return { sev: 1, ask: { title: `「${path.basename(f)}」 내용을 새로 바꿔 쓸게요`, reason: shortFn(f), items: ["원래 내용은 사라져요. 새 내용 앞부분:", ...String(input.content || "").split(/\r?\n/).slice(0, 6).map((l) => clip(l, 120))], danger: true } };
     const edits = name === "MultiEdit" ? input.edits || [] : [input];
-    return { ask: { title: `「${path.basename(f)}」 를 고칠게요 (${edits.length}군데)`, reason: shortFn(f), items: edits.slice(0, 4).flatMap((e) => [`− ${clip(e.old_string, 100)}`, `+ ${clip(e.new_string, 100)}`]) } };
+    return { sev: 1, ask: { title: `「${path.basename(f)}」 를 고칠게요 (${edits.length}군데)`, reason: shortFn(f), items: edits.slice(0, 4).flatMap((e) => [`− ${clip(e.old_string, 100)}`, `+ ${clip(e.new_string, 100)}`]) } };
   }
   if (isConnector(name)) {
     const { server, tool } = connectorNice(name);
@@ -68,7 +74,7 @@ function judge(name, input) {
     for (const k of pick) if (input[k] != null) items.push(`${k}: ${clip(typeof input[k] === "object" ? JSON.stringify(input[k]) : input[k], 140)}`);
     if (!items.length) items.push(clip(JSON.stringify(input), 300));
     const send = /send|reply|forward/i.test(tool), del = /delete|trash|remove|cancel/i.test(tool);
-    return { ask: { title: `${server}: ${send ? "메일을 보낼게요" : del ? "지울게요" : /event/i.test(tool) ? "일정을 바꿀게요" : tool + " 실행할게요"}`, reason: "", items, danger: send || del } };
+    return { sev: send || del ? 3 : 1, ask: { title: `${server}: ${send ? "메일을 보낼게요" : del ? "지울게요" : /event/i.test(tool) ? "일정을 바꿀게요" : tool + " 실행할게요"}`, reason: "", items, danger: send || del } };
   }
   return null; // 모름 → 호출한 쪽에서 판단
 }
