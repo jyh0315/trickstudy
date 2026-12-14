@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https: data: blob:; font-src 'self'">
+<title>트릭컬 비서</title>
+<link rel="stylesheet" href="lib/spine-player.css">
+<link rel="stylesheet" href="vn.css">
+</head>
+<body>
+<div id="bar">
+  <div class="drag"><img src="icons/icon.png" alt=""> 트릭컬 비서 <span id="barInfo"></span></div>
+  <button data-win="min" title="최소화">─</button><button data-win="max" title="크게">☐</button><button data-win="hide" title="숨기기 (트레이에 있어요)">✕</button>
+</div>
+
+<div id="scene">
+  <div id="bg"></div><div id="tint"></div>
+  <div id="sado"><div id="spine"></div><img id="fallback" alt=""></div>
+  <div id="fxl"></div>
+
+  <!-- 위쪽: 호감도 · 메뉴 -->
+  <div id="hud">
+    <div id="heart"><b>💗 Lv.<span id="lv">1</span></b><i><s id="affBar"></s></i><small id="affTxt"></small></div>
+    <div id="menu">
+      <button data-p="todo" title="할 일 · 알림">📝<span>할 일</span></button>
+      <button data-p="log" title="대화 기록">📜<span>기록</span></button>
+      <button data-p="work" title="비서가 한 일">🗂️<span>작업</span></button>
+      <button data-p="mem" title="추억 (호감도 이벤트)">💌<span>추억</span></button>
+      <button data-p="pick" title="사도 바꾸기">👥<span>사도</span></button>
+      <button data-p="opts" title="설정">⚙️<span>설정</span></button>
+      <button id="toTitle" title="타이틀로">🏠<span>타이틀</span></button>
+    </div>
+  </div>
+
+  <!-- 대화창 -->
+  <div id="box">
+    <div id="name"></div>
+    <div id="status"><i></i><span></span></div>
+    <div id="text"></div>
+    <div id="next">▼</div>
+    <div id="quick"></div>
+    <form id="input" autocomplete="off">
+      <textarea id="msg" rows="1" placeholder="사도에게 말 걸기… (Enter 보내기 · Shift+Enter 줄바꿈)"></textarea>
+      <button type="button" id="stop" title="멈추기" hidden>⏹</button>
+      <button type="submit" id="send">보내기</button>
+    </form>
+  </div>
+
+  <div id="choices"></div>
+
+  <!-- 허락 받기 -->
+  <div id="approve" hidden>
+    <div class="card">
+      <div class="who"></div>
+      <h3></h3><p class="why"></p>
+      <ul></ul>
+      <div class="btns"><button class="yes">👍 좋아, 해줘</button><button class="no">✋ 안 돼</button><button class="other">💬 다르게 해줘</button></div>
+    </div>
+  </div>
+
+  <!-- 호감도 이벤트 · 레벨 업 -->
+  <div id="letter"><div class="t"></div><div class="b"></div></div>
+  <div id="splash" hidden></div>
+
+  <!-- 패널 -->
+  <div id="panel" hidden>
+    <div class="ph"><h2></h2><button class="x">✕</button></div>
+    <div class="pb"></div>
+  </div>
+
+  <!-- 타이틀 -->
+  <div id="title">
+    <div class="parade"></div>
+    <div class="logo"><small>트릭컬 RE:VIVE 팬 제작</small><h1>트릭컬 비서</h1><p>사도와 함께하는 노트북 생활</p></div>
+    <div class="tmenu">
+      <button id="tStart">▶ 시작하기</button>
+      <button id="tPick">👥 사도 고르기</button>
+      <button id="tMem">💌 추억</button>
+      <button id="tOpts">⚙️ 설정</button>
+      <button id="tQuit">끄기</button>
+    </div>
+    <div class="tsado"><img alt=""><span></span></div>
+    <div class="ver"></div>
+  </div>
+
+  <!-- 처음 준비 (Claude Code) -->
+  <div id="setup" hidden>
+    <div class="card">
+      <h2>🔌 AI 두뇌 연결하기</h2>
+      <p>트릭컬 비서는 노트북에 설치한 <b>Claude Code</b>를 <b>Claude 구독(Pro·Max) 로그인</b>으로 써요. API 키는 필요 없어요.</p>
+      <ol>
+        <li id="s1"><b>1. Claude Code 설치</b> <span class="st"></span><br><small>버튼을 누르면 PowerShell 창이 열리고 자동으로 설치돼요. 끝나면 창을 닫아요.</small><br><button data-open="install">설치하기</button></li>
+        <li id="s2"><b>2. Claude 계정 로그인</b> <span class="st"></span><br><small>창이 열리면 브라우저에서 Claude 계정으로 로그인하고 허용을 눌러요.</small><br><button data-open="login">로그인하기</button></li>
+      </ol>
+      <div class="btns"><button id="recheck" class="pink">🔄 다시 확인</button><button id="skipSetup">나중에 (대화 없이 둘러보기)</button></div>
+      <p class="hint">무료 계정은 Claude Code 를 쓸 수 없어요. 비서가 쓰는 만큼 구독 사용량(5시간·주간 한도)에 같이 잡혀요.</p>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script src="lib/spine-player.min.js"></script>
+<script src="data/sado-data.js"></script>
+<script src="data/sado-voice.js"></script>
+<script src="data/sado-touch.js"></script>
+<script src="data/voice-text.js"></script>
+<script src="data/bg-list.js"></script>
+<script src="vn.js"></script>
+</body>
+</html>
