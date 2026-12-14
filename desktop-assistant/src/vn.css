@@ -19,7 +19,7 @@ button { font: inherit; cursor: pointer; color: inherit; }
 #tint { position: absolute; inset: 0; pointer-events: none; transition: background .8s; }
 body.dusk #tint { background: linear-gradient(#ff9a5a22, #6a3b8a33); }
 body.night #tint { background: linear-gradient(#0b1440aa, #1d1a2b88); }
-#sado { position: absolute; left: 50%; bottom: 0; width: 62cqh; height: 96cqh; transform: translateX(-50%); transition: left .5s, transform .3s; }
+#sado { --sz: 1.2; position: absolute; left: 50%; top: 0; bottom: 0; width: 110cqh; transform: translateX(-50%); transition: left .5s, transform .3s; }
 #spine, #spine > div { position: absolute; inset: 0; }
 #fallback { position: absolute; left: 50%; bottom: 22%; height: 60%; transform: translateX(-50%); display: none; }
 #fxl { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
@@ -154,3 +154,8 @@ body.event #bg { filter: saturate(1.2) brightness(.9); }
 #toast.on { opacity: 1; }
 
 #panel .row.small span { font-size: 13px; opacity: .75; }
+
+/* 만졌을 때 말풍선 (대화창은 그대로) */
+#bubble { position: absolute; left: calc(50% + 12cqh); top: 9cqh; max-width: min(44cqw, 420px); padding: 10px 16px; background: #fffdf6; border: 3px solid var(--ink); border-radius: 18px; font-size: clamp(14px, 2.6cqh, 20px); line-height: 1.45; z-index: 6; box-shadow: 0 4px 0 #3b2a2044; animation: pop .2s; pointer-events: none; }
+#bubble::before { content: ""; position: absolute; left: -12px; top: 18px; border: 9px solid transparent; border-right-color: var(--ink); border-left: 0; }
+#bubble b { color: var(--pink2); margin-right: 6px; }

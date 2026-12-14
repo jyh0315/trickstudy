@@ -13,7 +13,7 @@ const SRC = path.join(HERE, "src");
 const OUT = path.join(HERE, "out");
 const CACHE = process.env.ELECTRON_CACHE || path.join(HERE, "cache");
 const ELECTRON = "45.6.1";
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const NAME = "트릭컬 비서", FOLDER = "TrickcalSecretary";
 const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["win"];
 const sh = (cmd, opt = {}) => execSync(cmd, { stdio: "inherit", ...opt });

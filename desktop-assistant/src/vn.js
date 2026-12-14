@@ -48,6 +48,7 @@ function loadSado() {
   };
   tryHost();
 }
+let fitBox = { top: 0.06, h: 0.75, half: 0.3 };
 function fit(p) { // 기본 동작이 흔들리는 범위까지 재서 발이 바닥, 머리 위는 조금 여유
   const off = new spine.Vector2(), size = new spine.Vector2(), bb = [Infinity, Infinity, -Infinity, -Infinity];
   const cur = p.animationState.getCurrent(0), dur = (cur && cur.animation.duration) || 0;
@@ -58,10 +59,14 @@ function fit(p) { // 기본 동작이 흔들리는 범위까지 재서 발이 �
     if (!dur) break;
   }
   if (cur) { cur.trackTime = 0; p.animationState.apply(p.skeleton); p.skeleton.updateWorldTransform(); }
-  const ok = Number.isFinite(bb[0]) && bb[3] - bb[1] < 5000, el = $("sado"), asp = el.clientWidth / Math.max(1, el.clientHeight);
-  const top = ok ? Math.max(bb[3], 600) * 1.06 : 820, half = ok ? Math.max(Math.abs(bb[0]), Math.abs(bb[2])) * 1.08 : 400;
-  let H = top + 40; if (half * 2 > H * asp) H = (half * 2) / asp;
-  Object.assign(p.config.viewport, { x: -H * asp / 2, y: -20, width: H * asp, height: H });
+  // 미연시처럼: 머리는 화면 위쪽, 아랫몸은 대화창 뒤. 크기 = 화면 높이의 (사도 크기 × 62%)
+  const ok = Number.isFinite(bb[0]) && bb[3] - bb[1] > 50 && bb[3] - bb[1] < 5000, el = $("sado"), asp = el.clientWidth / Math.max(1, el.clientHeight);
+  const sz = +getComputedStyle(el).getPropertyValue("--sz") || 1.2, k = 0.62 * sz, TOP = 0.06;
+  const hc = ok ? bb[3] - bb[1] : 800, half = (ok ? Math.max(Math.abs(bb[0]), Math.abs(bb[2])) : 400) * 1.05;
+  let H = hc / k; if (half * 2 > H * asp) H = (half * 2) / asp;
+  const topW = (ok ? bb[3] : 800) + TOP * H;
+  Object.assign(p.config.viewport, { x: -H * asp / 2, y: topW - H, width: H * asp, height: H });
+  fitBox = { top: TOP, h: hc / H, half: half / (H * asp) };
   p.setViewport(p.animationState.getCurrent(0).animation.name);
 }
 let lookT = 0, lookA = 0;
@@ -137,17 +142,27 @@ function voiceFor(kind) {
 }
 let voiceEl = null;
 function playVoice(f) { try { if (voiceEl) voiceEl.pause(); voiceEl = new Audio(`data/voice/${f}.mp3`); voiceEl.volume = (cfg.voiceVol || 70) / 100; voiceEl.play().catch(() => {}); } catch (e) { /* 무시 */ } }
+function applySize(v) { // 사도 크기 (설정) → 다시 맞추기
+  $("sado").style.setProperty("--sz", v || cfg.sadoSize || 1.2);
+  requestAnimationFrame(() => { try { if (player) fit(player); } catch (e) { /* 무시 */ } });
+}
+let bubbleT = 0;
+function bubble(t) { // 하던 말(대화창)은 그대로 두고 머리 옆 말풍선으로
+  const b = $("bubble"); b.innerHTML = `<b>${esc(me().name)}</b>${esc(t)}`; b.hidden = false;
+  b.style.animation = "none"; void b.offsetWidth; b.style.animation = "";
+  clearTimeout(bubbleT); bubbleT = setTimeout(() => (b.hidden = true), Math.min(7000, 2500 + t.length * 90));
+}
 function touchSay(kind) {
-  if (busyAI) return;
   const vf = voiceFor(kind); let t = null;
   if (vf && Math.random() < 0.5) { playVoice(vf); t = VOICE_TEXT[vf]; } else t = touchLine(kind);
-  if (t) localLines([{ mood: kind === "knock" ? "놀람" : "부끄", text: t, keepMood: true }]);
+  if (t) bubble(t);
   const d = new Date().toDateString(); if (touchGain.d !== d) touchGain = { d, n: 0 };
   if (touchGain.n < 15) { touchGain.n++; api.aff(1, "touch"); }
 }
 $("sado").addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || !inMain) return;
-  const r = $("sado").getBoundingClientRect(), v = (e.clientY - r.top) / r.height;
+  const r = $("sado").getBoundingClientRect(), v = (e.clientY - r.top - fitBox.top * r.height) / (fitBox.h * r.height);
+  if (v < 0 || v > 1 || Math.abs(e.clientX - (r.left + r.width / 2)) > fitBox.half * r.width) return; // 사도 바깥
   touchDown = { x: e.clientX, y: e.clientY, v };
   if (cheek && cheek.near(e.clientX, e.clientY) < Math.max(28, r.width * 0.06)) { touchDown.cheek = true; cheek.grab(e.clientX, e.clientY); $("sado").setPointerCapture(e.pointerId); }
 });
@@ -435,6 +450,7 @@ const PANELS = {
       <div class="row small"><span>claude.ai → 설정 → 커넥터 에서 Gmail · Google Calendar 를 「연결」 한 뒤, 여기서 「다시 확인」 을 누르면 켜져요.</span></div>
       <div class="sec">💬 대화</div>
       <div class="row"><span>나를 부르는 말 (비우면 사도 기본값: ${esc(V(cfg.sado).c || "교주님")})</span><input type="text" data-k="nick" value="${esc(cfg.nick || "")}" placeholder="교주님"></div>
+      <div class="row"><span>사도 크기</span><input type="range" min="0.8" max="1.6" step="0.05" data-k="sadoSize" data-num="1"></div>
       <div class="row"><span>글자 속도</span><select data-k="textSpeed" data-num="1"><option value="1">느리게</option><option value="2">보통</option><option value="3">빠르게</option><option value="4">아주 빠르게</option></select></div>
       <div class="row"><span>자동으로 넘기기</span><input type="checkbox" data-k="autoNext"></div>
       <div class="sec">🎵 소리</div>
@@ -455,6 +471,7 @@ const PANELS = {
         cfg = await api.setCfg({ [i.dataset.k]: v });
         if (["bgm", "bgmVol"].includes(i.dataset.k)) setBgm();
       });
+      el.addEventListener("input", (e) => { const i = e.target.closest("[data-k=sadoSize]"); if (i) applySize(+i.value); });
       el.addEventListener("click", async (e) => {
         const b = e.target.closest("button"); if (!b) return;
         if (b.dataset.bg) { cfg = await api.setCfg({ bg: b.dataset.bg }); setBg(null); el.querySelectorAll("[data-bg]").forEach((x) => x.classList.toggle("on", x === b)); }
@@ -519,6 +536,7 @@ function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on
 window.addEventListener("resize", () => { if (player) fit(player); });
 
 api.init().then((info) => {
+  setTimeout(() => applySize(), 0);
   S = { ...info.status, appVersion: info.version }; cfg = info.cfg; data = info.data; LV = info.LV; MAX_LV = info.MAX_LV; EVENT_LV = info.EVENT_LV;
   document.querySelector("#title .ver").textContent = `v${info.version} · 팬 제작 · 원저작권 에피드게임즈`;
   showTitle(); setBg(null);

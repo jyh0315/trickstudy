@@ -22,7 +22,7 @@ const D = (() => { // 사이트에서 가져온 사도 데이터 (main 에서도
   return c;
 })();
 const CFG_FILE = () => path.join(app.getPath("userData"), "config.json");
-const DEF = { sado: "erpin", skin: 0, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
+const DEF = { sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
   hotkey: true, autostart: false, aff: {}, affDay: {}, sessions: {}, memories: [], seen: false, lastGreet: {}, reminders: [], todos: [], undo: [], history: [], winBounds: null };
 let cfg = DEF;
 function load() { try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG_FILE(), "utf8")) }; } catch (e) { cfg = JSON.parse(JSON.stringify(DEF)); } }
@@ -66,6 +66,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith("file:")) { e.preventDefault(); shell.openExternal(url); } });
 }
+if (app.isPackaged) tools.protect(path.dirname(process.execPath));
 // 화면 찍기·클립보드용
 let shotHid = false;
 setTimeout(() => tools.power.attach({

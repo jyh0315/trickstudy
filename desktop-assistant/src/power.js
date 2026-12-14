@@ -53,7 +53,7 @@ function judge(name, input) {
   }
   if (name === "Write" || name === "Edit" || name === "MultiEdit" || name === "NotebookEdit") {
     const f = String(input.file_path || input.notebook_path || "");
-    try { guardFn(f); } catch (e) { return { deny: `「${f}」 는 시스템 폴더라 건드릴 수 없어요. 다른 곳(문서·바탕화면 등)에 하세요.` }; }
+    try { guardFn(f); } catch (e) { return { deny: e.message + " — 다른 곳(문서·바탕화면 등)에 하거나, 교주에게 사정을 말하세요." }; }
     const exists = fs.existsSync(f);
     if (name === "Write" && !exists) return "allow"; // 새 파일 만들기는 바로
     if (name === "Write") return { ask: { title: `「${path.basename(f)}」 내용을 새로 바꿔 쓸게요`, reason: shortFn(f), items: ["원래 내용은 사라져요. 새 내용 앞부분:", ...String(input.content || "").split(/\r?\n/).slice(0, 6).map((l) => clip(l, 120))], danger: true } };

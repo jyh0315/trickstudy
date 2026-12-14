@@ -27,9 +27,12 @@ function resolveP(p) {
 const BLOCK = WIN
   ? [/^[a-z]:\\windows(\\|$)/i, /^[a-z]:\\program files( \(x86\))?(\\|$)/i, /^[a-z]:\\programdata(\\|$)/i, /\\appdata(\\|$)/i, /^[a-z]:\\\$recycle\.bin/i, /^[a-z]:\\system volume information/i, /^[a-z]:\\?$/i]
   : [/^\/(system|bin|sbin|usr|etc|var|private|library|applications)(\/|$)/i, /\/library(\/|$)/i, /^\/?$/];
+const PROTECT = []; // 비서 앱 자기 폴더 (스스로 고치다 망가지지 않게)
+const inside = (r, d) => { const a = r.toLowerCase(), b = d.toLowerCase(); return a === b || a.startsWith(b + path.sep); };
 function guard(p) { // 바꾸는 작업이 시스템 폴더를 건드리지 않게
   const r = path.resolve(p);
   if (BLOCK.some((re) => re.test(r)) || r === HOME) throw new Error(`시스템·중요 폴더라서 건드리지 않아요: ${r}`);
+  if (PROTECT.some((d) => inside(r, d))) throw new Error(`비서 앱 자신의 폴더라서 건드리지 않아요 (앱을 고치거나 바꾸는 건 만든 사람에게 부탁해 주세요): ${r}`);
   return r;
 }
 const SKIP_DIR = new Set(["node_modules", ".git", "AppData", "$Recycle.Bin", "System Volume Information", "Windows", "Program Files", "Program Files (x86)", "ProgramData", "Library", ".cache", ".npm", ".vscode", "__pycache__"]);
@@ -326,4 +329,4 @@ async function call(name, args) {
   try { const r = await f(args || {}); return r && typeof r === "object" && r.content ? r : { text: String(r) }; } catch (e) { return { text: "실패: " + e.message, isError: true }; }
 }
 
-module.exports = { power, guard, TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };
+module.exports = { protect: (d) => PROTECT.push(path.resolve(d)), power, guard, TOOLS, BY, call, describe, useStore, nextRepeat, KNOWN, setBattery: (f) => (batteryFn = f), HOME };
