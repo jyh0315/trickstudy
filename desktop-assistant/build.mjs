@@ -13,7 +13,7 @@ const SRC = path.join(HERE, "src");
 const OUT = path.join(HERE, "out");
 const CACHE = process.env.ELECTRON_CACHE || path.join(HERE, "cache");
 const ELECTRON = "45.6.1";
-const VERSION = "0.3.1";
+const VERSION = "0.4.0";
 const NAME = "트릭컬 비서", FOLDER = "TrickcalSecretary";
 const targets = process.argv.slice(2).length ? process.argv.slice(2) : ["win"];
 const sh = (cmd, opt = {}) => execSync(cmd, { stdio: "inherit", ...opt });
@@ -104,6 +104,15 @@ const README = `﻿트릭컬 비서 ${VERSION} — 사도와 함께하는 미연
 - 사도 볼을 잡고 끌면 늘어나요 · 머리 = 쓰다듬기 · 몸 = 콕 (게임 실제 대사·목소리)
 - 대화·일을 할수록 호감도가 오르고, Lv.3·5·8·11·15 에서 특별 이벤트가 열려요 (💌 추억에 남아요)
 - 선택지가 나오면 골라서 대답할 수 있어요. 사도마다 대화와 호감도가 따로 이어져요.
+
+[사도와의 생활]
+- 아침·밤 인사: 켠 시간에 따라 인사가 달라요 (새벽엔 얼른 자라고 잔소리!)
+- 기분 게이지(하트 아래): 오래 안 불러 주면 시무룩 → 삐짐, 칭찬·쓰다듬기로 풀려요
+- 먼저 말 걸기: 조용히 있으면 사도가 먼저 말을 걸어요 (설정에서 15분~2시간·끄기). 창을 숨겨 두면 알림으로.
+- 놀러 오는 사도: 가끔 친한 사도가 놀러 와서 둘이 티격태격 (설정 → 「다른 사도 불러 보기」)
+- 사도 일기: 하루가 끝나면 그날 같이 한 일을 사도가 일기로 써서 「추억」에 남겨요
+- 생일·기념일: 설정에 내 생일을 적어 두면 그날 깜짝 축하, 만난 지 100일·1년도 챙겨요
+- 해금: 호감도가 오르면 새 배경·새 스킨이 열려요
 
 [편하게 쓰기]
 - Ctrl+Alt+Space: 부르기/숨기기 · ✕ 는 트레이로 숨기기 (끄기는 트레이 아이콘 → 끄기)

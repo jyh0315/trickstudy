@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("sec", {
   dataOp: (m) => ipcRenderer.invoke("data:op", m),
   win: (m) => ipcRenderer.send("win", m),
   selfmod: (m) => ipcRenderer.invoke("selfmod", m),
+  diaryList: () => ipcRenderer.invoke("diary:list"),
+  diaryWrite: (d) => ipcRenderer.invoke("diary:write", d),
+  notify: (m) => ipcRenderer.send("notify", m),
   open: (what) => ipcRenderer.send("open", what),
   onAI: on("ai"), onApprove: on("approve"), onApproveGone: on("approveGone"), onAff: on("aff"), onData: on("data"), onRemind: on("remind"),
 });

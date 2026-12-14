@@ -157,6 +157,7 @@ function touchSay(kind) {
   const vf = voiceFor(kind); let t = null;
   if (vf && Math.random() < 0.5) { playVoice(vf); t = VOICE_TEXT[vf]; } else t = touchLine(kind);
   if (t) bubble(t);
+  if (window.moodAdd) moodAdd(kind === "pat" ? 3 : kind === "pull" ? -2 : 1);
   const d = new Date().toDateString(); if (touchGain.d !== d) touchGain = { d, n: 0 };
   if (touchGain.n < 15) { touchGain.n++; api.aff(1, "touch"); }
 }
@@ -182,10 +183,11 @@ const MOODS = ["평소", "기쁨", "웃음", "부끄", "놀람", "당황", "화�
 function parseLine(raw) {
   let t = raw.replace(/\*\*|__|^#+\s*|^[-*]\s+/g, "").trim(), m = null;
   const mm = t.match(/^\[([^\]]{1,6})\]\s*/); if (mm && MOODS.includes(mm[1])) { m = mm[1]; t = t.slice(mm[0].length); }
+  let guest = false; if (/^@\s*/.test(t)) { guest = true; t = t.replace(/^@\s*/, ""); } // 놀러 온 사도의 대사
   const ch = t.match(/\[선택\s*[:：]\s*([^\]]+)\]/); let choices = null;
   if (ch) { choices = ch[1].split("|").map((s) => s.trim()).filter(Boolean).slice(0, 4); t = t.replace(ch[0], "").trim(); }
   t = t.replace(/\[(지금|호감도)[^\]]*\]/g, "").trim();
-  return { mood: m, text: t, choices };
+  return { mood: m, text: t, choices, guest };
 }
 let aiBuf = "";
 function aiReset() { lines = []; li = 0; shown = 0; aiBuf = ""; choicesPending = null; pageWait = false; }
@@ -213,8 +215,8 @@ function tick() {
   clearTimeout(typeT);
   const L = lines[li];
   if (!L) { if (!streaming) pagesDone(); return; }
-  if (shown === 0 && L.mood && !L.moodDone) { L.moodDone = true; if (!L.keepMood) mood(L.mood); }
-  setName(eventMode ? `${me().name}` : me().name, false);
+  if (shown === 0 && L.mood && !L.moodDone) { L.moodDone = true; if (L.guest && window.guestMood) guestMood(L.mood); else if (!L.keepMood) mood(L.mood); }
+  setName(L.guest && window.guestName ? guestName() : me().name, false);
   const target = L.text;
   if (shown < target.length) {
     shown = Math.min(target.length, shown + (cfg.textSpeed >= 4 ? 4 : 1));
@@ -238,7 +240,7 @@ function advance() {
   const L = lines[li]; if (L && shown < L.text.length) { shown = L.text.length; render(); tick(); }
 }
 let logged = new Set();
-function logLine(L) { if (!L || logged.has(L)) return; logged.add(L); log.push({ who: me().name, text: L.text }); if (eventMode) eventMode.lines.push(L.text); }
+function logLine(L) { if (!L || logged.has(L)) return; logged.add(L); const who = L.guest && window.guestName ? guestName() : me().name; log.push({ who, text: L.text }); if (eventMode) eventMode.lines.push(eventMode.guest ? `${who}: ${L.text}` : L.text); }
 function pagesDone() {
   const L = lines[li]; if (L) logLine(L);
   box.classList.remove("wait");
@@ -254,7 +256,7 @@ document.addEventListener("keydown", (e) => {
 function setName(n, isMe) { nameEl.textContent = n; nameEl.classList.toggle("me", !!isMe); }
 function localLines(arr, then) { // AI 없이 대사 보여주기 (만지기·인사·알림)
   if (streaming) return;
-  aiReset(); arr.forEach((x) => lines.push({ mood: x.mood || null, text: x.text, done: true, keepMood: x.keepMood })); onPagesDone = then || null; tick();
+  aiReset(); arr.forEach((x) => lines.push({ mood: x.mood || null, text: x.text, done: true, keepMood: x.keepMood, guest: !!x.guest })); onPagesDone = then || null; tick();
 }
 function showChoices(list) {
   // 선택지는 오른쪽에만 띄우고 나머지 화면(사도·메뉴·입력창)은 그대로 누를 수 있게
@@ -343,7 +345,7 @@ function showAff(a, l, prev, next) {
 api.onAff((m) => {
   showAff(m.aff, m.lv, m.prev, m.next); cfg.aff[cfg.sado] = m.aff;
   if (!m.up) return;
-  const s = $("splash"); s.innerHTML = `💗 호감도 Lv.${m.lv}!<small>${esc(me().name)}와(과) 더 친해졌어요</small>`; s.hidden = false; s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
+  const s = $("splash"); s.innerHTML = `💗 호감도 Lv.${m.lv}!<small>${esc(me().name)}와(과) 더 친해졌어요${window.unlockNote ? unlockNote(m.lv) : ""}</small>`; s.hidden = false; s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
   setTimeout(() => (s.hidden = true), 2700); fx("💗", 6, 50, 25);
   const al = V(cfg.sado).aff; const line = Array.isArray(al) && al.length ? rand([].concat(al[Math.min(al.length - 1, Math.floor((m.lv - 1) / 3))] || [])) : null;
   const after = () => { if (m.event) startEvent(m.lv); };
@@ -359,6 +361,7 @@ function startEvent(level) {
 }
 function finishEvent() {
   const ev = eventMode; eventMode = null;
+  if (ev) { const all = lines.map((l) => l.text).filter(Boolean); if (all.length > ev.lines.length) ev.lines = all; } // 아직 안 넘긴 페이지까지
   if (ev && ev.lines.length) { const mm = { title: `💗 Lv.${ev.lv} 이벤트`, lines: ev.lines }; api.memory(mm); (cfg.memories = cfg.memories || []).unshift({ t: Date.now(), sado: cfg.sado, ...mm }); }
   setTimeout(() => { document.body.classList.remove("event"); setBg(null); }, 4000);
 }
@@ -371,7 +374,7 @@ function setBg(file, force) {
   let f = file;
   if (!f) {
     if (cfg.bg && cfg.bg !== "auto") f = cfg.bg;
-    else { const d = new Date(); f = BG_LIST[(d.getDate() * 7 + d.getMonth() * 13 + cfg.sado.length) % Math.max(1, BG_LIST.length)]; }
+    else { const d = new Date(), U = window.unlockedBgs ? unlockedBgs() : BG_LIST; f = U[(d.getDate() * 7 + d.getMonth() * 13 + cfg.sado.length) % Math.max(1, U.length)]; }
   }
   if (f) $("bg").style.backgroundImage = `url("data/bg/${f}")`;
   void force;
@@ -436,7 +439,7 @@ const PANELS = {
       const skins = d ? d.skins.map((s, i) => (T && T.skins && T.skins.length === d.skins.length ? T.skins[i] : i ? s[1] : "기본")) : [];
       const ids = Object.keys(PET_DATA).sort((a, b) => PET_DATA[a].n.localeCompare(PET_DATA[b].n, "ko"));
       return `<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="text" id="pq" placeholder="이름 찾기" style="flex:1">
-        ${skins.length > 1 ? `스킨 <select id="skinSel">${skins.map((n, i) => `<option value="${i}" ${i === (cfg.skin || 0) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}</div>
+        ${skins.length > 1 ? `스킨 <select id="skinSel">${skins.map((n, i) => { const need = window.skinNeedLv ? skinNeedLv(i) : 1, lock = need > affLv(cfg.aff[cfg.sado] || 0); return `<option value="${i}" ${i === (cfg.skin || 0) ? "selected" : ""} ${lock ? "disabled" : ""}>${lock ? `🔒 Lv.${need} · ` : ""}${esc(n)}</option>`; }).join("")}</select>` : ""}</div>
         <div class="grid" id="pgrid">${ids.map((id) => `<button data-id="${id}" class="${id === cfg.sado ? "on" : ""}"><img src="data/chibi/${id}.webp" loading="lazy" alt="">${esc(PET_DATA[id].n)}${cfg.aff[id] ? `<small>💗${affLv(cfg.aff[id])}</small>` : ""}</button>`).join("")}</div>
         <p class="hint">사도마다 대화와 호감도가 따로 이어져요. 할 일·알림·작업 기록은 같이 써요.</p>`;
     },
@@ -470,7 +473,8 @@ const PANELS = {
       <div class="row"><span>배경 음악</span><input type="checkbox" data-k="bgm"><input type="range" min="0" max="100" data-k="bgmVol" data-num="1"></div>
       <div class="row"><span>사도 목소리 (만질 때)</span><input type="checkbox" data-k="voice"><input type="range" min="0" max="100" data-k="voiceVol" data-num="1"></div>
       <div class="sec">🖼️ 배경 <button class="mini" data-bg="auto">날마다 바뀜</button></div>
-      <div class="bgs">${BG_LIST.map((f) => `<button data-bg="${f}" class="${cfg.bg === f ? "on" : ""}" style="background-image:url('data/bg/${f}')"></button>`).join("")}</div>
+      <div class="bgs">${BG_LIST.map((f, i) => { const need = window.bgNeedLv ? bgNeedLv(i) : 1, lock = need > topLv(); return `<button data-bg="${f}" ${lock ? `data-lock="${need}"` : ""} class="${cfg.bg === f ? "on" : ""}${lock ? " lock" : ""}" style="background-image:url('data/bg/${f}')">${lock ? `<span>🔒Lv.${need}</span>` : ""}</button>`; }).join("")}</div>
+      <p class="hint">🔒 배경은 사도 호감도(가장 높은 사도 기준)가 오르면 열려요.</p>
       <div class="sec">💻 노트북</div>
       <div class="row"><span>컴퓨터 켤 때 같이 켜기 (트레이에 숨어서)</span><input type="checkbox" data-k="autostart"></div>
       <div class="row"><span>Ctrl+Alt+Space 로 부르기/숨기기</span><input type="checkbox" data-k="hotkey"></div>
@@ -487,6 +491,7 @@ const PANELS = {
       el.addEventListener("input", (e) => { const i = e.target.closest("[data-k=sadoSize]"); if (i) applySize(+i.value); });
       el.addEventListener("click", async (e) => {
         const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.lock) { toast(`호감도 Lv.${b.dataset.lock} 이 되면 열려요!`); return; }
         if (b.dataset.bg) { cfg = await api.setCfg({ bg: b.dataset.bg }); setBg(null); el.querySelectorAll("[data-bg]").forEach((x) => x.classList.toggle("on", x === b)); }
         if (b.dataset.open) api.open(b.dataset.open);
         if (b.id === "oCheck") { S = { ...S, ...(await api.status()) }; openPanel("opts"); toast(S.loggedIn ? "연결 OK!" : "아직 준비가 안 됐어요"); }
@@ -534,7 +539,8 @@ async function enterMain(switched) {
   setName(me().name); textEl.textContent = "";
   $("barInfo").textContent = `· ${me().name}`;
   if (!S.loggedIn) { localLines([{ mood: "당황", text: `${callName()}! 아직 AI 연결이 안 돼서 말을 잘 못 해요… 설정 → 연결 도우미를 봐 주세요!` }]); return; }
-  const first = await api.greetCheck();
+  if (cfg.seen && window.lifeEnter) { await lifeEnter(switched); return; } // 인사·기념일·일기·기분 (life.js)
+  await api.greetCheck();
   if (!cfg.seen) { cfg = await api.setCfg({ seen: true }); userSay(`(시스템: ${callName()}와 처음 만나는 장면. 오늘부터 이 노트북의 비서가 된 걸 캐릭터답게 기뻐하며 자기소개하고, 할 수 있는 일(파일 정리·찾기, 문서 요약, 할 일·알림, PC 잡일)을 3~4줄로 소개해. 마지막 줄 [선택: 다운로드 폴더 정리해 줘 | 오늘 할 일 정리하자 | 그냥 얘기하자])`, { hidden: true }); return; }
   if (first || switched) {
     const todo = data.todos.filter((t) => !t.done).map((t) => t.text).slice(0, 5), soon = data.reminders.filter((r) => r.at - Date.now() < 864e5).map((r) => `${when(r.at)} ${r.text}`).slice(0, 4);

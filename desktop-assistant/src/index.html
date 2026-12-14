@@ -15,13 +15,14 @@
 
 <div id="scene">
   <div id="bg"></div><div id="tint"></div>
+  <div id="guest"></div>
   <div id="sado"><div id="spine"></div><img id="fallback" alt=""></div>
   <div id="fxl"></div>
   <div id="bubble" hidden></div>
 
   <!-- 위쪽: 호감도 · 메뉴 -->
   <div id="hud">
-    <div id="heart"><b>💗 Lv.<span id="lv">1</span></b><i><s id="affBar"></s></i><small id="affTxt"></small></div>
+    <div id="heart"><b>💗 Lv.<span id="lv">1</span></b><i><s id="affBar"></s></i><small id="affTxt"></small><div id="moodBox"><span id="moodTxt">🙂 보통</span><i><s id="moodBar"></s></i></div></div>
     <div id="menu">
       <button data-p="todo" title="할 일 · 알림">📝<span>할 일</span></button>
       <button data-p="log" title="대화 기록">📜<span>기록</span></button>
@@ -106,5 +107,6 @@
 <script src="data/voice-text.js"></script>
 <script src="data/bg-list.js"></script>
 <script src="vn.js"></script>
+<script src="life.js"></script>
 </body>
 </html>

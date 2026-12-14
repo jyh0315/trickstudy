@@ -4,7 +4,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, globalShortcut, Notification, nativeImage, shell, screen } = require("electron");
 const fs = require("fs"), path = require("path"), os = require("os"), http = require("http"), crypto = require("crypto"), vm = require("vm");
 const { spawn } = require("child_process");
-const { Engine, status: engineStatus } = require("./engine");
+const { Engine, status: engineStatus, oneShot } = require("./engine");
 const tools = require("./tools");
 const persona = require("./persona");
 const sm = require("./selfmod");
@@ -23,7 +23,7 @@ const D = (() => { // 사이트에서 가져온 사도 데이터 (main 에서도
   return c;
 })();
 const CFG_FILE = () => path.join(app.getPath("userData"), "config.json");
-const DEF = { verNote: {}, askLevel: "few", sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
+const DEF = { moods: {}, lastTalk: {}, firstMet: {}, birthday: "", celebrated: {}, proactive: 30, guestDay: "", proactiveDay: {}, diaryDone: {}, dayLog: {}, lastGreetAt: {}, verNote: {}, askLevel: "few", sado: "erpin", skin: 0, sadoSize: 1.2, nick: "", model: "", textSpeed: 2, autoNext: false, bg: "auto", bgm: true, bgmVol: 35, voice: true, voiceVol: 70,
   hotkey: true, autostart: false, aff: {}, affDay: {}, sessions: {}, memories: [], seen: false, lastGreet: {}, reminders: [], todos: [], undo: [], history: [], winBounds: null };
 let cfg = DEF;
 function load() { try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG_FILE(), "utf8")) }; } catch (e) { cfg = JSON.parse(JSON.stringify(DEF)); } }
@@ -171,19 +171,31 @@ function getEngine() {
   });
   engine.on("thinking", () => ui("ai", { type: "thinking" }));
   engine.on("blockStart", () => ui("ai", { type: "block" }));
-  engine.on("delta", (t) => ui("ai", { type: "delta", text: t }));
-  engine.on("tool", (t) => { const n = t.name.replace(/^mcp__sec__/, ""), d = tools.BY[n]; const c = tools.power.isConnector(t.name) ? tools.power.connectorNice(t.name) : null;
+  let replyBuf = "";
+  engine.on("delta", (t) => { replyBuf += t; ui("ai", { type: "delta", text: t }); });
+  engine.on("tool", (t) => { if (!/^(Read|Glob|Grep|ToolSearch|mcp__sec__(list_folder|find_files|folder_report|list_reminders|recent_actions|system_status))$/.test(t.name)) { const d = tools.BY[t.name.replace(/^mcp__sec__/, "")]; dayLog("한 일: " + (d ? d.label(t.input || {}) : t.name).replace(/ 중$/, "")); } const n = t.name.replace(/^mcp__sec__/, ""), d = tools.BY[n]; const c = tools.power.isConnector(t.name) ? tools.power.connectorNice(t.name) : null;
     ui("ai", { type: "tool", name: n, label: d ? d.label(t.input || {}) : c ? `🔗 ${c.server} 보는 중` : ({ Read: "📖 파일 읽는 중", Glob: "🔍 파일 찾는 중", Grep: "🔍 내용 찾는 중", WebSearch: "🌐 인터넷 검색 중", WebFetch: "🌐 웹페이지 읽는 중", Write: "📝 파일 쓰는 중", Edit: "✏️ 파일 고치는 중", MultiEdit: "✏️ 파일 고치는 중", PowerShell: "💻 명령 실행 중", Bash: "💻 명령 실행 중", ToolSearch: "🧰 도구 찾는 중" })[n] || "⚙️ 작업 중" }); });
-  engine.on("done", (m) => ui("ai", { type: "done", error: m.error, reload: pendingReload ? pendingReload.kind : null }));
+  engine.on("done", (m) => {
+    const ls = replyBuf.split(/\n/).map((x) => x.replace(/^\[[^\]]{1,6}\]\s*/, "").replace(/\[선택[^\]]*\]/, "").trim()).filter(Boolean); replyBuf = "";
+    if (ls.length) dayLog(`${sadoInfo(cfg.sado).name}: ${ls.slice(0, 2).join(" ")}`);
+    ui("ai", { type: "done", error: m.error, reload: pendingReload ? pendingReload.kind : null }); });
   engine.on("fail", (msg) => ui("ai", { type: "fail", text: msg }));
   engine.on("limit", (l) => ui("ai", { type: "limit", info: l }));
   engine.on("exit", () => { /* 다음 말할 때 다시 켜짐 */ });
   return engine;
 }
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
+function moodLabel(id) { const v = Math.round(((cfg.moods || {})[id] || {}).v ?? 60); return `${v >= 80 ? "신남" : v >= 60 ? "기분 좋음" : v >= 40 ? "보통" : v >= 20 ? "시무룩" : "삐짐"}(${v}/100)`; }
+// 오늘 같이 한 일 (일기 재료) — 사도별·날짜별, 7일치만
+const dkey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function dayLog(entry) {
+  const id = cfg.sado, k = dkey(); cfg.dayLog = cfg.dayLog || {}; const L = (cfg.dayLog[id] = cfg.dayLog[id] || {});
+  const a = (L[k] = L[k] || []); if (a.length && a[a.length - 1].x === entry) return; a.push({ t: Date.now(), x: String(entry).slice(0, 90) }); if (a.length > 60) a.shift();
+  for (const d of Object.keys(L).sort().slice(0, -7)) delete L[d];
+}
 function nowTag() {
   const d = new Date(), h = d.getHours();
-  return `[지금: ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]}) ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} · 호감도 Lv.${lvOf(cfg.aff[cfg.sado] || 0)}]`;
+  return `[지금: ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]}) ${h < 12 ? "오전" : "오후"} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} · 호감도 Lv.${lvOf(cfg.aff[cfg.sado] || 0)} · 기분 ${moodLabel(cfg.sado)}]`;
 }
 function sendAI(text, hidden) {
   if (!st || !st.installed || !st.loggedIn) { ui("ai", { type: "fail", text: "Claude Code 준비가 안 됐어요. 설정 → 연결 확인을 눌러 주세요." }); return; }
@@ -194,7 +206,7 @@ function sendAI(text, hidden) {
     note = `(시스템: 비서 앱이 v${app.getVersion()} 로 업데이트됐다. 이제 너는 앱 폴더(${__dirname})의 파일을 Read/Grep 으로 찾아 Edit 로 직접 고치고 reload_app 으로 적용할 수 있다. 허락 카드는 위험한 것만 뜬다. 예전에 "앱은 못 고친다·잠겨 있다·소스를 못 찾는다" 고 했던 건 이제 사실이 아니니, 앱을 바꿔 달라는 부탁은 직접 해낸다. 이 안내는 교주에게 읽어 주지 말 것.)\n`;
   }
   try { getEngine().send(`${nowTag()}\n${note}${text}`); } catch (e) { ui("ai", { type: "fail", text: e.message }); }
-  if (!hidden) addAff(1, "talk");
+  if (!hidden) { addAff(1, "talk"); dayLog("교주: " + text); (cfg.lastTalk = cfg.lastTalk || {})[cfg.sado] = Date.now(); }
 }
 
 /* ───── 알림 ───── */
@@ -243,7 +255,36 @@ ipcMain.handle("cfg:set", (e, patch) => {
   return publicCfg();
 });
 ipcMain.handle("memory:add", (e, m) => { cfg.memories.unshift({ t: Date.now(), sado: cfg.sado, ...m }); cfg.memories = cfg.memories.slice(0, 100); save(); return true; });
-ipcMain.handle("greet:check", () => { const today = new Date().toDateString(), first = cfg.lastGreet[cfg.sado] !== today; cfg.lastGreet[cfg.sado] = today; save(); return first; });
+ipcMain.handle("greet:check", () => {
+  const today = new Date().toDateString(), first = cfg.lastGreet[cfg.sado] !== today, prevAt = (cfg.lastGreetAt || {})[cfg.sado] || 0;
+  cfg.lastGreet[cfg.sado] = today; (cfg.lastGreetAt = cfg.lastGreetAt || {})[cfg.sado] = Date.now();
+  if (!(cfg.firstMet = cfg.firstMet || {})[cfg.sado]) cfg.firstMet[cfg.sado] = dkey();
+  save(); return { first, prevAt, lastTalk: (cfg.lastTalk || {})[cfg.sado] || 0, firstMet: cfg.firstMet[cfg.sado] };
+});
+// 사도 일기: 그날 같이 한 일로 사도 말투 일기를 따로 써서 추억에 저장
+ipcMain.handle("diary:list", () => { const L = (cfg.dayLog || {})[cfg.sado] || {}; return Object.keys(L).filter((d) => L[d].length >= 3 && !(cfg.diaryDone || {})[cfg.sado + "|" + d]); });
+ipcMain.handle("diary:write", async (e, date) => {
+  const id = cfg.sado, L = ((cfg.dayLog || {})[id] || {})[date]; if (!L || !st || !st.loggedIn) return null;
+  const k = id + "|" + date; if ((cfg.diaryDone = cfg.diaryDone || {})[k]) return null; cfg.diaryDone[k] = 1; save();
+  const s = sadoInfo(id), v = D.SV[id] || {}, ex = [].concat(v.idle || [], v.aside || [], v.pat || []).slice(0, 8).join(" / ");
+  const TONE = { jon: "존댓말", da: "하십시오체", ban: "반말", old: "옛말투(~거라)", hao: "하오체" }[v.s] || "캐릭터 말투";
+  const evs = (cfg.memories || []).filter((m) => m.sado === id && dkey(new Date(m.t)) === date).map((m) => m.title).join(", ");
+  const prompt = `너는 모바일 게임 「트릭컬 리바이브」의 사도 ${s.name}이다. 말투: ${TONE}. 교주를 「${cfg.nick || v.c || "교주"}」라고 부른다. 실제 대사 예시: ${ex}\n\n` +
+    `오늘(${date}) 교주의 노트북 비서로서 교주와 함께한 일 기록:\n${L.map((x) => "- " + x.x).join("\n")}${evs ? "\n- 특별한 일: " + evs : ""}\n\n` +
+    `이걸 바탕으로 ${s.name}의 비밀 일기를 써. 규칙: ${s.name}의 말투·성격 그대로, 5~8문장, 첫 줄은 '오늘의 제목: …' 한 줄, 그다음 줄부터 본문. 있었던 일만 쓰고 지어내지 말 것(느낌·속마음은 자유). 교주에 대한 마음이 살짝 드러나게. 마크다운·이모지 남발 금지. 일기 본문만 출력.`;
+  const txt = await oneShot({ bin: st.bin, cwd: path.join(app.getPath("userData"), "work"), prompt, model: cfg.model || null });
+  if (!txt) { delete cfg.diaryDone[k]; save(); return null; }
+  const lines = txt.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  let title = "일기"; if (/^오늘의 제목\s*[:：]/.test(lines[0] || "")) title = lines.shift().replace(/^오늘의 제목\s*[:：]\s*/, "");
+  const [y, mo, d] = date.split("-").map(Number);
+  const mm = { t: new Date(y, mo - 1, d, 23, 0).getTime(), sado: id, title: `📔 ${mo}월 ${d}일 일기 — ${title}`, lines, kind: "diary" };
+  cfg.memories.unshift(mm); cfg.memories.sort((a, b) => b.t - a.t); cfg.memories = cfg.memories.slice(0, 200); save();
+  return mm;
+});
+// 창이 숨어 있을 때 먼저 말 걸기 = 윈도우 알림 (AI 안 씀)
+ipcMain.on("notify", (e, m) => {
+  try { const n = new Notification({ title: m.title || sadoInfo(cfg.sado).name, body: m.body, icon: path.join(DATA, "chibi", cfg.sado + ".webp") }); n.on("click", showWin); n.show(); } catch (err) { /* 알림 꺼짐 */ }
+});
 ipcMain.handle("data:op", (e, m) => { // 할 일·알림을 화면에서 직접 고칠 때
   if (m.op === "todoAdd" && m.text) cfg.todos.push({ id: Math.random().toString(36).slice(2, 8), text: m.text, done: false, at: Date.now() });
   if (m.op === "todoToggle") { const t = cfg.todos.find((x) => x.id === m.id); if (t) { t.done = !t.done; t.doneAt = Date.now(); if (t.done) addAff(2, "task"); } }
@@ -305,7 +346,7 @@ ipcMain.on("open", (e, what) => { // 설치·로그인 도와주기
 });
 ipcMain.handle("battery", () => null);
 function publicCfg() {
-  const { sessions, reminders, todos, undo, history, affDay, winBounds, ...rest } = cfg;
+  const { sessions, reminders, todos, undo, history, affDay, winBounds, dayLog, ...rest } = cfg;
   return rest;
 }
 

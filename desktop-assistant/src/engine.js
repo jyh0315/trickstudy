@@ -111,4 +111,19 @@ class Engine extends EventEmitter {
   stop() { if (this.proc) { try { this.proc.stdin.end(); this.proc.kill(); } catch (e) { /* 무시 */ } this.proc = null; } this.busy = false; }
 }
 
-module.exports = { Engine, status, findClaude, cleanEnv };
+// 한 번만 묻고 끝 (일기 쓰기 등 — 대화 기록에 안 남게 따로)
+function oneShot(o) {
+  return new Promise((res) => {
+    const args = ["-p", "--output-format", "text", "--tools", "", "--strict-mcp-config", "--setting-sources", "user", "--disable-slash-commands"];
+    if (o.model) args.push("--model", o.model);
+    const [b2, a2] = fixArgs(o.bin, args);
+    let out = "", done = false; const fin = () => { if (!done) { done = true; res(out.trim()); } };
+    try {
+      const p = spawn(b2, a2, { cwd: o.cwd, env: cleanEnv(), windowsHide: true, shell: isCmd(o.bin) });
+      p.stdout.setEncoding("utf8"); p.stdout.on("data", (d) => (out += d));
+      p.on("close", fin); p.on("error", fin); p.stdin.end(o.prompt);
+      setTimeout(() => { try { p.kill(); } catch (e) { /* 무시 */ } fin(); }, 150000);
+    } catch (e) { fin(); }
+  });
+}
+module.exports = { oneShot, Engine, status, findClaude, cleanEnv };
